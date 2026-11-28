@@ -2228,10 +2228,14 @@ function loadFile(callback)
         };
 
         reader.readAsText(input.files[0]);
+        input.remove();
     });
 
     input.setAttribute('type', 'file');
     input.setAttribute('accept', 'application/json');
+    input.style.display = 'none';
+
+    document.body.append(input);
     input.click();
 }
 
