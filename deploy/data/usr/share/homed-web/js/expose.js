@@ -186,9 +186,9 @@ function temperatureToColor(value)
     let color = new Array();
     let k = 10000 / value;
 
-    color.push(parseInt((k > 66 ? 1.292936 * Math.pow(k - 60, -0.133205) : 1) * 255));
-    color.push(parseInt((k > 66 ? 1.129891 * Math.pow(k - 60, -0.075515) : 0.390082 * Math.log(k) - 0.631841) * 255));
-    color.push(parseInt((k < 66 ? 0.543207 * Math.log(k - 10) -1.1962540 : 1) * 255));
+    color.push(Math.round((k > 66 ? 1.292936 * Math.pow(k - 60, -0.133205) : 1) * 255));
+    color.push(Math.round((k > 66 ? 1.129891 * Math.pow(k - 60, -0.075515) : 0.390082 * Math.log(k) - 0.631841) * 255));
+    color.push(Math.round((k < 66 ? 0.543207 * Math.log(k - 10) -1.1962540 : 1) * 255));
 
     return color;
 }
