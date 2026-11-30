@@ -369,6 +369,13 @@ class Dashboard
                 canvas.addEventListener('click', function(event) { if (!Chart.getChart(canvas)?.isPointInArea({x: event.offsetX, y: event.offsetY})) return; this.showRecorderInfo(chart.items, interval, overlay); }.bind(this));
                 canvas.addEventListener('mousemove', function(event) { canvas.style.cursor = Chart.getChart(canvas)?.isPointInArea({x: event.offsetX, y: event.offsetY}) || canvas.highlight != undefined ? 'pointer' : 'default'; });
 
+                chart.items.forEach(item =>
+                {
+                    let value = item.row.querySelector('td.value');
+                    value.addEventListener('mouseenter', function() { canvas.trend = true; Chart.getChart(canvas)?.update(); });
+                    value.addEventListener('mouseleave', function() { delete canvas.trend; Chart.getChart(canvas)?.update(); });
+                });
+
                 canvas.style.display = 'none';
                 canvas.disabled = new Object();
                 canvas.change = chart.type == 'change';

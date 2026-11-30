@@ -18,12 +18,14 @@ class Recorder
             on:    'rgb(243, 168, 59)',
             off:   'rgba(127, 127, 127, 0.2)',
             empty: 'rgba(63, 63, 63, 0.2)',
-            error: 'rgba(255, 0, 0, 0.5)'
+            error: 'rgba(255, 0, 0, 0.5)',
+            trend: 'rgba(127, 127, 127, 0.1)'
         };
 
         Chart.defaults.font.family = 'Open Sans';
         Chart.defaults.color = '#888888';
         Chart.Tooltip.positioners.custom = function(data) { return data.length ? { x: data[0].element.x - data[0].element.width / 2, y: data[0].element.y} : false; };
+        Chart.register({id: 'trend', beforeDraw: function(chart) { if (chart.canvas.trend) { let x = chart.scales.x.getPixelForValue(chart.canvas.end - chart.canvas.period); chart.ctx.fillStyle = this.color.trend; chart.ctx.fillRect(x, chart.chartArea.top, chart.chartArea.right - x, chart.chartArea.height); } }.bind(this)});
     }
 
     updatePage()
@@ -628,14 +630,15 @@ class Recorder
         switch (canvas.interval)
         {
             case '2h':     period = this.duration.minute * 30; break;
-            case '8h':     period = this.duration.hour; break;
-            case '24h':    period = this.duration.hour * 3; break;
+            case '8h':     period = this.duration.hour * 2; break;
+            case '24h':    period = this.duration.hour * 6; break;
             case 'week':   period = this.duration.day * 2; count = 30; break;
             case 'month':  period = this.duration.day * 7; count = 26; break;
             case 'year':   period = this.duration.day * 60; count = 7; break;
             case 'custom': period = (canvas.end - canvas.start) * 0.15; break;
         }
 
+        canvas.period = period;
         period /= 60;
 
         for (let i = 0; i < count + 60; i++)
