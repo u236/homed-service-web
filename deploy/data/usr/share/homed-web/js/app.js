@@ -1055,6 +1055,13 @@ class DeviceService
                         this.controller.showToast(html + 'successfully updated');
                         showModal(false);
                         break;
+
+                    case 'unchanged':
+
+                        if (this.device?.info.name == message.device)
+                            showModal(false);
+
+                        break;
                 }
 
                 break;
