@@ -94,7 +94,7 @@ class Custom extends DeviceService
             loadFile(function(data)
             {
                 let random = randomString(4);
-                let device = {cloud: false, discovery: false, name: 'Device ' + random, id: 'custom-' + random, ...data};
+                let device = {name: 'Device ' + random, id: 'custom-' + random, ...data};
                 this.controller.setPage(this.service + '?device=' + device.id);
                 this.serviceCommand({action: 'updateDevice', data: device});
 
