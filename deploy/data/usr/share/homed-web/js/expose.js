@@ -286,8 +286,8 @@ function exposeProperties(expose, options)
         case 'thermostat':
         {
             let controls = ['targetTemperature', 'systemMode', 'operationMode', 'fanMode', 'swingMode', 'heatMode'];
-            controls.forEach(item => { if (options[item]) list.push(item); });
-            list = list.concat(options.runningStatus ? ['temperature', 'running'] : ['temperature']);
+            controls.forEach(item => { if (options[meta.id ? item + '_' + meta.id : item]) list.push(item); });
+            list = list.concat(options[meta.id ? 'runningStatus_' + meta.id : 'runningStatus'] ? ['temperature', 'running'] : ['temperature']);
             break;
         }
 
@@ -394,10 +394,11 @@ function exposeProperties(expose, options)
 
 function addExpose(table, device, endpointId, expose, names = true)
 {
+    let name = expose.split('_')[0];
     let options = device.options(endpointId);
     let properties = device.properties(endpointId);
 
-    if (device.items(endpointId).includes('thermostat') && ['fanMode', 'swingMode', 'heatMode'].includes(expose))
+    if (device.items(endpointId).includes(expose.replace(name, 'thermostat')) && ['fanMode', 'swingMode', 'heatMode'].includes(name))
         return;
 
     exposeProperties(expose, options).forEach(property =>
@@ -704,9 +705,9 @@ function updateExpose(device, endpointId, property, data)
             return;
         }
 
-        if (device.options(endpointId).runningStatus && property == 'running')
+        if (property.split('_')[0] == 'running' && device.options(endpointId)[property.replace('running', 'runningStatus')])
         {
-            cell = row.querySelector('[data-property="runningStatus"]');
+            cell = row.querySelector('[data-property="' + property.replace('running', 'runningStatus') + '"]');
 
             if (cell)
             {

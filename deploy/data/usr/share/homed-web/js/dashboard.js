@@ -214,13 +214,16 @@ class Dashboard
                 }
 
                 case 'cover':
-                    valueCell.dataset.property = 'position';
+                    valueCell.dataset.property = meta.id ? 'position_' + meta.id : 'position';
                     valueCell.dataset.unit = '%';
                     break;
 
                 case 'thermostat':
-                    valueCell.innerHTML = '<span data-property="runningStatus"></span> <span data-property="temperature">' + empty + '</span> <i class="mdi-arrow-right"></i> <span data-property="targetTemperature" data-unit="°C">' + empty + '</span>';
+                {
+                    let list = ['runningStatus', 'temperature', 'targetTemperature'].map(name => meta.id ? name + '_' + meta.id : name);
+                    valueCell.innerHTML = '<span data-property="' + list[0] + '"></span> <span data-property="' + list[1] + '">' + empty + '</span> <i class="mdi-arrow-right"></i> <span data-property="' + list[2] + '" data-unit="°C">' + empty + '</span>';
                     break;
+                }
 
                 default:
                     valueCell.dataset.property = item.expose;
@@ -1148,7 +1151,7 @@ class Dashboard
                 lock:       ['status'],
                 media:      ['status', 'input', 'volume', 'mute', 'pause'],
                 switch:     ['status'],
-                thermostat: ['systemMode', 'operationMode', 'fanMode', 'swingMode', 'targetTemperature', 'temperature', 'running']
+                thermostat: ['systemMode', 'operationMode', 'fanMode', 'swingMode', 'heatMode', 'targetTemperature', 'temperature', 'running']
             };
 
             Object.keys(list).forEach(type => { if (list[type].includes(meta.name) && device.items(endpointId).includes(meta.id ? type + '_' + meta.id : type)) expose = type; });

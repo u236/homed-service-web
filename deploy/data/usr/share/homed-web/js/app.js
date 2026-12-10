@@ -867,8 +867,11 @@ class Device
 
     setExposes(endpointId, exposes)
     {
-        if (exposes.items?.includes('thermostat'))
-            exposes.options = {...exposes.options, temperature: {...exposes.options?.temperature, type: 'sensor', unit: '°C'}};
+        exposes.items?.filter(item => typeof(item) == 'string' && item.split('_')[0] == 'thermostat').forEach(item =>
+        {
+            let name = item.replace('thermostat', 'temperature');
+            exposes.options = {...exposes.options, [name]: {...exposes.options?.[name], type: 'sensor', unit: '°C'}};
+        });
 
         this.endpoint(endpointId).exposes = exposes;
     }
