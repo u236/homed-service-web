@@ -1,10 +1,12 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
-#define SERVICE_VERSION     "2.26.0"
-#define COOKIE_MAX_AGE      31536000
-#define TICKET_MAX_AGE      30
-#define REQUEST_TIMEOUT     5000
+#define SERVICE_VERSION             "2.26.0"
+#define COOKIE_MAX_AGE              31536000
+#define SESSION_MAX_AGE             2592000
+#define TICKET_MAX_AGE              30
+#define UPDATE_SESSION_INTERVAL     86400
+#define REQUEST_TIMEOUT             5000
 
 #include <QMetaEnum>
 #include <QTcpServer>
@@ -15,7 +17,7 @@
 
 struct Ticket
 {
-    QString token;
+    QString user;
     qint64 expire;
 };
 
@@ -59,7 +61,7 @@ private:
     QMap <QString, Ticket> m_tickets;
 
     QString includeList(const QString &path, const QString &filter, const QString &tag);
-    QString ticketToken(const QString &ticket);
+    QString ticketUser(const QString &ticket);
 
     void httpResponse(QTcpSocket *socket, quint16 code, const QMap <QString, QString> &headers = QMap <QString, QString> (), const QByteArray &response = QByteArray());
     void fileResponse(QTcpSocket *socket, const QString &fileName);

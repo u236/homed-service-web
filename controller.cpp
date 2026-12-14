@@ -48,7 +48,7 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
         check = true;
     }
 
-    m_auth =!m_database->users().isEmpty();
+    m_auth = !m_database->users().isEmpty();
 
     if (!check)
         return;
@@ -67,20 +67,20 @@ QString Controller::includeList(const QString &path, const QString &type, const 
     return items.join(QString("\n").append(QString(8, 0x20)));
 }
 
-QString Controller::ticketToken(const QString &ticket)
+QString Controller::ticketUser(const QString &ticket)
 {
+    QString user;
     auto it = m_tickets.find(ticket);
-    QString token;
 
     if (it != m_tickets.end())
     {
         if (it.value().expire >= QDateTime::currentSecsSinceEpoch())
-            token = it.value().token;
+            user = it.value().user;
 
         m_tickets.erase(it);
     }
 
-    return token;
+    return user;
 }
 
 void Controller::httpResponse(QTcpSocket *socket, quint16 code, const QMap <QString, QString> &headers, const QByteArray &response)
@@ -256,14 +256,17 @@ void Controller::socketDisconnected(void)
 void Controller::readyRead(void)
 {
     QTcpSocket *socket = reinterpret_cast <QTcpSocket*> (sender());
-    QByteArray request = socket->peek(socket->bytesAvailable());
+    QByteArray request = socket->peek(socket->bytesAvailable()), method, url, content, token;
     QList <QString> list = QString(request).split("\r\n\r\n"), head = list.value(0).split("\r\n"), target = head.value(0).split(0x20), cookieList, itemList;
-    QByteArray method = target.value(0).toUtf8(), url = target.value(1).toUtf8(), content = list.value(1).toUtf8();
     QMap <QString, QString> headers, cookies, items;
     bool upgrade = false, guest = false;
 
     disconnect(socket, &QTcpSocket::readyRead, this, &Controller::readyRead);
     logDebug(m_debug) << "Request" << head.value(0) << "received from" << socket->peerAddress().toString();
+
+    method = target.value(0).toUtf8();
+    url = target.value(1).toUtf8();
+    content = list.value(1).toUtf8();
 
     for (int i = 1; i < head.count(); i++)
     {
@@ -311,16 +314,31 @@ void Controller::readyRead(void)
     }
 
     url = url.mid(0, url.indexOf('?'));
+    token = cookies.value("homed-auth-token").toUtf8();
     upgrade = headers.value("upgrade") == "websocket";
 
     if (m_auth)
     {
-        QString address = !headers.value("x-real-ip").isEmpty() ? headers.value("x-real-ip") : !headers.value("x-forwarded-for").isEmpty() ? headers.value("x-forwarded-for").split(',').value(0).trimmed() : socket->peerAddress().toString(), token = upgrade && items.contains("ticket") ? ticketToken(items.value("ticket")) : cookies.value("homed-auth-token");
+        QString address = !headers.value("x-real-ip").isEmpty() ? headers.value("x-real-ip") : !headers.value("x-forwarded-for").isEmpty() ? headers.value("x-forwarded-for").split(',').value(0).trimmed() : socket->peerAddress().toString(), user;
+        qint64 now = QDateTime::currentSecsSinceEpoch();
+        auto it = m_database->sessions().find(token);
 
         if (address.startsWith("::ffff:"))
             address = address.mid(7);
 
-        if (token != m_database->adminToken() && token != m_database->guestToken() && (upgrade || (url != "/manifest.json" && !url.startsWith("/css/") && !url.startsWith("/font/") && !url.startsWith("/img/"))))
+        if (it != m_database->sessions().end() && it.value().timestamp + UPDATE_SESSION_INTERVAL < now)
+        {
+            if (it.value().timestamp + SESSION_MAX_AGE < now)
+                m_database->sessions().erase(it);
+            else
+                it.value().timestamp = now;
+
+            m_database->store(true);
+        }
+
+        user = upgrade && items.contains("ticket") ? ticketUser(items.value("ticket")) : m_database->sessions().value(token).user;
+
+        if (!m_database->users().contains(user) && (upgrade || (url != "/manifest.json" && !url.startsWith("/css/") && !url.startsWith("/font/") && !url.startsWith("/img/"))))
         {
             if (method == "POST")
             {
@@ -330,19 +348,20 @@ void Controller::readyRead(void)
                 if (it != m_database->users().end() && it.value().password == password)
                 {
                     logInfo << "User" << username << "successfully logged in, address:" << address;
-                    token = it.value().privileged ? m_database->adminToken() : m_database->guestToken();
-                }
 
-                if (token == m_database->adminToken() || token == m_database->guestToken())
-                {
                     if (items.value("ticket") == "true")
                     {
                         QByteArray ticket = m_database->randomData(32).toHex(), data = QJsonDocument(QJsonObject {{"ticket", QString(ticket)}}).toJson(QJsonDocument::Compact);
                         httpResponse(socket, 200, {{"Cache-Control", "no-cache, no-store"}, {"Content-Type", "application/json"}, {"Content-Length", QString::number(data.length())}}, data);
-                        m_tickets.insert(ticket, {token, QDateTime::currentSecsSinceEpoch() + TICKET_MAX_AGE});
+                        m_tickets.insert(ticket, {username, now + TICKET_MAX_AGE});
                     }
                     else
-                        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", QString("homed-auth-token=%1; path=/; max-age=%2; httponly; samesite=lax").arg(token).arg(COOKIE_MAX_AGE)}});
+                    {
+                        token = m_database->randomData(32).toHex();
+                        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", QString("homed-auth-token=%1; path=/; max-age=%2; httponly; samesite=lax").arg(QString(token)).arg(COOKIE_MAX_AGE)}});
+                        m_database->sessions().insert(token, {username, address, headers.value("user-agent"), now});
+                        m_database->store(true);
+                    }
 
                     return;
                 }
@@ -354,21 +373,24 @@ void Controller::readyRead(void)
             return;
         }
 
-        guest = token != m_database->adminToken();
+        guest = !m_database->users().value(user).privileged;
     }
 
     if (url == "/logout" && method == "POST")
     {
         httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", "homed-auth-token=deleted; path=/; max-age=0"}});
 
-        if (guest || items.value("session") != "all")
-            return;
+        if (!guest && items.value("session") == "all")
+        {
+            for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+                it.key()->deleteLater();
 
-        for (auto it = m_clients.begin(); it != m_clients.end(); it++)
-            it.key()->deleteLater();
+            m_database->sessions().clear();
+            m_tickets.clear();
+        }
+        else
+            m_database->sessions().remove(token);
 
-        m_database->resetAdminToken();
-        m_database->resetGuestToken();
         m_database->store(true);
         return;
     }
@@ -382,6 +404,7 @@ void Controller::readyRead(void)
     if (upgrade)
     {
         socket->setProperty("guest", guest);
+        socket->setProperty("token", token);
         m_webSocket->handleConnection(socket);
         m_sockets.removeAll(socket);
         return;
@@ -397,7 +420,7 @@ void Controller::clientConnected(void)
     connect(client, &QWebSocket::textMessageReceived, this, &Controller::textMessageReceived);
 
     if (mqttStatus())
-        client->sendTextMessage(QJsonDocument({{"topic", "setup"}, {"message", QJsonObject {{"guest", client->parent() ? client->parent()->property("guest").toBool() : false}}}}).toJson(QJsonDocument::Compact));
+        client->sendTextMessage(QJsonDocument({{"topic", "setup"}, {"message", QJsonObject {{"guest", client->parent()->property("guest").toBool()}}}}).toJson(QJsonDocument::Compact));
     else
         client->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "mqtt disconnected"}}).toJson(QJsonDocument::Compact));
 
@@ -413,9 +436,9 @@ void Controller::clientDisconnected(void)
 
 void Controller::textMessageReceived(const QString &message)
 {
-    auto it = m_clients.find(reinterpret_cast <QWebSocket*> (sender()));
     QJsonObject json = QJsonDocument::fromJson(message.toUtf8()).object();
     QString action = json.value("action").toString(), subTopic = json.value("topic").toString();
+    auto it = m_clients.find(reinterpret_cast <QWebSocket*> (sender()));
 
     if (it == m_clients.end() || subTopic.isEmpty())
         return;
@@ -442,7 +465,7 @@ void Controller::textMessageReceived(const QString &message)
         QJsonObject message = json.value("message").toObject();
         QString command = message.value("action").toString();
 
-        if ((it.key()->parent() ? it.key()->parent()->property("guest").toBool() : false) && (subTopic.startsWith("command/") ? !command.startsWith("get") && command != "callScene" : !subTopic.startsWith("td/")))
+        if (it.key()->parent()->property("guest").toBool() && (subTopic.startsWith("command/") ? !command.startsWith("get") && command != "callScene" : !subTopic.startsWith("td/")))
         {
             it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
             return;
@@ -456,10 +479,14 @@ void Controller::textMessageReceived(const QString &message)
 
 void Controller::pingClients(void)
 {
+    QList <QString> list;
     qint64 now = QDateTime::currentSecsSinceEpoch();
 
     for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+    {
+        list.append(it.key()->parent()->property("token").toString());
         it.key()->ping();
+    }
 
     for (auto it = m_tickets.begin(); it != m_tickets.end(); NULL)
     {
@@ -467,6 +494,24 @@ void Controller::pingClients(void)
         {
             it = m_tickets.erase(it);
             continue;
+        }
+
+        it++;
+    }
+
+    for (auto it = m_database->sessions().begin(); it != m_database->sessions().end(); NULL)
+    {
+        if (it.value().timestamp + SESSION_MAX_AGE < now)
+        {
+            it = m_database->sessions().erase(it);
+            m_database->store(true);
+            continue;
+        }
+
+        if (list.contains(it.key()) && it.value().timestamp + UPDATE_SESSION_INTERVAL < now)
+        {
+            it.value().timestamp = now;
+            m_database->store(true);
         }
 
         it++;

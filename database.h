@@ -33,12 +33,6 @@ public:
 
     inline bool passive(void) { return m_passive; }
 
-    inline QString adminToken(void) { return m_adminToken; }
-    inline void resetAdminToken(void) { m_adminToken = randomData(32).toHex(); }
-
-    inline QString guestToken(void) { return m_guestToken; }
-    inline void resetGuestToken(void) { m_guestToken = randomData(32).toHex(); }
-
     inline void updateDasboards(const QJsonArray &data) { m_dashboards = data; }
     inline void updateIcons(const QJsonObject &data) { m_icons = data; }
     inline void updateNames(const QJsonObject &data) { m_names = data; }
@@ -57,7 +51,6 @@ private:
     QFile m_file;
     bool m_sync, m_passive;
 
-    QString m_adminToken, m_guestToken;
     QJsonArray m_dashboards;
     QJsonObject m_icons, m_names;
 

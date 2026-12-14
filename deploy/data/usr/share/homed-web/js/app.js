@@ -1671,10 +1671,10 @@ window.onload = function()
     {
         loadHTML('logout.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.current').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=current'}).then(() => location.reload()); }.bind(this));
+            modal.querySelector('.current').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=current'}).then(function() { location.reload(); }); }.bind(this));
 
             if (!guest)
-                modal.querySelector('.all').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=all'}).then(() => location.reload()); }.bind(this));
+                modal.querySelector('.all').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=all'}).then(function() { location.reload(); }); }.bind(this));
             else
                 modal.querySelector('.all').remove();
 

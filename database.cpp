@@ -21,19 +21,15 @@ Database::~Database(void)
 void Database::init(void)
 {
     QJsonObject json, users, sessions;
-    bool check = false;
 
     if (m_file.open(QFile::ReadOnly))
     {
         json = QJsonDocument::fromJson(m_file.readAll()).object();
+        users = json.value("users").toObject();
+        sessions = json.value("sessions").toObject();
         m_file.close();
     }
 
-    users = json.value("users").toObject();
-    sessions = json.value("sessions").toObject();
-
-    m_adminToken = json.value("adminToken").toString();
-    m_guestToken = json.value("guestToken").toString();
     m_dashboards = json.value("dashboards").toArray();
     m_icons = json.value("icons").toObject();
     m_names = json.value("names").toObject();
@@ -49,23 +45,6 @@ void Database::init(void)
         QJsonObject item = it.value().toObject();
         m_sessions.insert(it.key(), {item.value("user").toString(), item.value("address").toString(), item.value("agent").toString(), item.value("timestamp").toVariant().toLongLong()});
     }
-
-    if (m_adminToken.isEmpty())
-    {
-        resetAdminToken();
-        check = true;
-    }
-
-    if (m_guestToken.isEmpty())
-    {
-        resetGuestToken();
-        check = true;
-    }
-
-    if (!check)
-        return;
-
-    write();
 }
 
 void Database::store(bool sync)
@@ -136,8 +115,6 @@ void Database::write(void)
         json.insert("sessions", sessions);
     }
 
-    json.insert("adminToken", m_adminToken);
-    json.insert("guestToken", m_guestToken);
     m_sync = false;
 
     if (homed->writeFile(m_file, QJsonDocument(json).toJson(QJsonDocument::Compact)))
