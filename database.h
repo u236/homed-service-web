@@ -10,6 +10,18 @@
 #include <QSettings>
 #include <QTimer>
 
+struct User
+{
+    QString password, secret;
+    bool privileged;
+};
+
+struct Session
+{
+    QString user, address, agent;
+    qint64 timestamp;
+};
+
 class Database : public QObject
 {
     Q_OBJECT
@@ -31,6 +43,9 @@ public:
     inline void updateIcons(const QJsonObject &data) { m_icons = data; }
     inline void updateNames(const QJsonObject &data) { m_names = data; }
 
+    inline QMap <QString, User> &users(void) { return m_users; }
+    inline QMap <QString, Session> &sessions(void) { return m_sessions; }
+
     void init(void);
     void store(bool sync = false);
 
@@ -45,6 +60,9 @@ private:
     QString m_adminToken, m_guestToken;
     QJsonArray m_dashboards;
     QJsonObject m_icons, m_names;
+
+    QMap <QString, User> m_users;
+    QMap <QString, Session> m_sessions;
 
 private slots:
 

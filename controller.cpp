@@ -4,14 +4,12 @@
 
 Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, configFile), m_database(new Database(getConfig(), this)), m_tcpServer(new QTcpServer(this)), m_webSocket(new QWebSocketServer("HOMEd", QWebSocketServer::NonSecureMode, this)), m_timer(new QTimer(this)), m_commands(QMetaEnum::fromType <Command> ())
 {
+    QString username = getConfig()->value("server/username").toString(), password = getConfig()->value("server/password").toString(), guest = getConfig()->value("server/guest").toString();
+    bool check = false;
+
     m_frontend = getConfig()->value("server/frontend", basePath().append("share/homed-web")).toString();
     m_title = getConfig()->value("server/title", "HOMEd").toString();
-    m_username = getConfig()->value("server/username").toString();
-    m_password = getConfig()->value("server/password").toString();
-    m_guest = getConfig()->value("server/guest").toString();
-
     m_debug = getConfig()->value("server/debug", false).toBool();
-    m_auth = m_username.isEmpty() || m_password.isEmpty() ? false : true;
 
     m_retained = {"device", "expose", "service", "status"};
     m_types = {"css", "js", "json", "png", "svg", "woff2"};
@@ -28,6 +26,35 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
 
     m_timer->start(10000);
     m_database->init();
+
+    if (!username.isEmpty() && !password.isEmpty())
+    {
+        for (auto it = m_database->users().begin(); it != m_database->users().end(); it++)
+        {
+            if (!it.value().privileged)
+                continue;
+
+            m_database->users().erase(it);
+            break;
+        }
+
+        m_database->users().insert(username, {password, QString(), true});
+        check = true;
+    }
+
+    if (!guest.isEmpty())
+    {
+        m_database->users().insert("guest", {guest, QString(), false});
+        check = true;
+    }
+
+    m_auth =!m_database->users().isEmpty();
+
+    if (!check)
+        return;
+
+    // TODO: remove username, password and guest from config file
+    m_database->store(true);
 }
 
 QString Controller::includeList(const QString &path, const QString &type, const QString &pattern)
@@ -298,16 +325,12 @@ void Controller::readyRead(void)
             if (method == "POST")
             {
                 QString username = items.value("username"), password = items.value("password");
+                auto it = m_database->users().find(username);
 
-                if (username == m_username && password == m_password)
+                if (it != m_database->users().end() && it.value().password == password)
                 {
                     logInfo << "User" << username << "successfully logged in, address:" << address;
-                    token = m_database->adminToken();
-                }
-                else if (!m_guest.isEmpty() && username == "guest" && password == m_guest)
-                {
-                    logInfo << "Guest user successfully logged in, address:" << address;
-                    token = m_database->guestToken();
+                    token = it.value().privileged ? m_database->adminToken() : m_database->guestToken();
                 }
 
                 if (token == m_database->adminToken() || token == m_database->guestToken())

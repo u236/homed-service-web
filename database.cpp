@@ -20,7 +20,7 @@ Database::~Database(void)
 
 void Database::init(void)
 {
-    QJsonObject json;
+    QJsonObject json, users, sessions;
     bool check = false;
 
     if (m_file.open(QFile::ReadOnly))
@@ -29,11 +29,26 @@ void Database::init(void)
         m_file.close();
     }
 
+    users = json.value("users").toObject();
+    sessions = json.value("sessions").toObject();
+
     m_adminToken = json.value("adminToken").toString();
     m_guestToken = json.value("guestToken").toString();
     m_dashboards = json.value("dashboards").toArray();
     m_icons = json.value("icons").toObject();
     m_names = json.value("names").toObject();
+
+    for (auto it = users.begin(); it != users.end(); it++)
+    {
+        QJsonObject item = it.value().toObject();
+        m_users.insert(it.key(), {item.value("password").toString(), item.value("secret").toString(), item.value("privileged").toBool()});
+    }
+
+    for (auto it = sessions.begin(); it != sessions.end(); it++)
+    {
+        QJsonObject item = it.value().toObject();
+        m_sessions.insert(it.key(), {item.value("user").toString(), item.value("address").toString(), item.value("agent").toString(), item.value("timestamp").toVariant().toLongLong()});
+    }
 
     if (m_adminToken.isEmpty())
     {
@@ -90,6 +105,36 @@ void Database::write(void)
 
     if (!m_sync)
         return;
+
+    if (!m_users.isEmpty())
+    {
+        QJsonObject users;
+
+        for (auto it = m_users.begin(); it != m_users.end(); it++)
+        {
+            QJsonObject item = {{"password", it.value().password}};
+
+            if (!it.value().secret.isEmpty())
+                item.insert("secret", it.value().secret);
+
+            if (it.value().privileged)
+                item.insert("privileged", true);
+
+            users.insert(it.key(), item);
+        }
+
+        json.insert("users", users);
+    }
+
+    if (!m_sessions.isEmpty())
+    {
+        QJsonObject sessions;
+
+        for (auto it = m_sessions.begin(); it != m_sessions.end(); it++)
+            sessions.insert(it.key(), QJsonObject {{"user", it.value().user}, {"address", it.value().address}, {"agent", it.value().agent}, {"timestamp", it.value().timestamp}});
+
+        json.insert("sessions", sessions);
+    }
 
     json.insert("adminToken", m_adminToken);
     json.insert("guestToken", m_guestToken);
