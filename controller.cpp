@@ -319,7 +319,7 @@ void Controller::readyRead(void)
                         m_tickets.insert(ticket, {token, QDateTime::currentSecsSinceEpoch() + TICKET_MAX_AGE});
                     }
                     else
-                        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", QString("homed-auth-token=%1; path=/; max-age=%2").arg(token).arg(COOKIE_MAX_AGE)}});
+                        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", QString("homed-auth-token=%1; path=/; max-age=%2; httponly; samesite=lax").arg(token).arg(COOKIE_MAX_AGE)}});
 
                     return;
                 }
@@ -334,7 +334,7 @@ void Controller::readyRead(void)
         guest = token != m_database->adminToken();
     }
 
-    if (url == "/logout")
+    if (url == "/logout" && method == "POST")
     {
         httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", "homed-auth-token=deleted; path=/; max-age=0"}});
 
