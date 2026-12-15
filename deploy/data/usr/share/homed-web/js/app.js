@@ -108,6 +108,12 @@ class Controller
             return;
         }
 
+        if (topic == 'logout')
+        {
+            location.reload();
+            return;
+        }
+
         if (topic == 'setup')
         {
             guest = message.guest;

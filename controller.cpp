@@ -38,10 +38,12 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
         if (!it.value().privileged)
             continue;
 
+        closeSessions(it.key());
         m_database->users().erase(it);
         break;
     }
 
+    closeSessions(username);
     m_database->users().insert(username, {password, QString(), true});
 
     if (file.open(QFile::ReadWrite | QFile::Unbuffered))
@@ -163,6 +165,12 @@ void Controller::errorResponse(QWebSocket *client, const QString &message)
     client->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", message.isEmpty() ? "access denied" : message}}).toJson(QJsonDocument::Compact));
 }
 
+void Controller::removeClient(QWebSocket *client)
+{
+    client->sendTextMessage(QJsonDocument(QJsonObject {{"topic", "logout"}}).toJson(QJsonDocument::Compact));
+    client->deleteLater();
+}
+
 void Controller::closeSessions(const QString &user, const QString &token)
 {
     QList <QString> list;
@@ -184,7 +192,7 @@ void Controller::closeSessions(const QString &user, const QString &token)
         if (!list.contains(it.key()->parent()->property("token").toString()))
             continue;
 
-        it.key()->deleteLater();
+        removeClient(it.key());
     }
 }
 
@@ -422,20 +430,31 @@ void Controller::readyRead(void)
 
     if (url == "/logout" && method == "POST")
     {
-        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", "homed-auth-token=deleted; path=/; max-age=0"}});
-
         if (!guest && items.value("session") == "all")
         {
+            m_tickets.clear();
+
             for (auto it = m_clients.begin(); it != m_clients.end(); it++)
-                it.key()->deleteLater();
+                removeClient(it.key());
 
             m_database->sessions().clear();
-            m_tickets.clear();
+            m_database->store(true, false);
         }
-        else
-            m_database->sessions().remove(token);
 
-        m_database->store(true, false);
+        if (m_database->sessions().remove(token))
+        {
+            for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+            {
+                if (it.key()->parent()->property("token").toString() != token)
+                    continue;
+
+                removeClient(it.key());
+            }
+
+            m_database->store(true, false);
+        }
+
+        httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", "homed-auth-token=deleted; path=/; max-age=0"}});
         return;
     }
 
@@ -522,16 +541,17 @@ void Controller::textMessageReceived(const QString &message)
         {
             if (m_database->users().value(user).privileged)
             {
+                m_tickets.clear();
+
                 for (auto it = m_clients.begin(); it != m_clients.end(); it++)
-                    it.key()->deleteLater();
+                    removeClient(it.key());
 
                 m_database->users().clear();
                 m_database->sessions().clear();
-                m_tickets.clear();
             }
             else
             {
-                closeSessions(user, token);
+                closeSessions(user);
                 m_database->users().remove(user);
             }
 
@@ -588,7 +608,7 @@ void Controller::textMessageReceived(const QString &message)
                 if (it.key()->parent()->property("token").toString() != remove)
                     continue;
 
-                it.key()->deleteLater();
+                removeClient(it.key());
             }
 
             m_database->store(true, false);

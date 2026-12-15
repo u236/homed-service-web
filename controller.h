@@ -67,6 +67,8 @@ private:
     void fileResponse(QTcpSocket *socket, const QString &fileName);
 
     void errorResponse(QWebSocket *client, const QString &message = QString());
+    void removeClient(QWebSocket *client);
+
     void closeSessions(const QString &user, const QString &token = QString());
 
 public slots:
