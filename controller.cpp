@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include <QDir>
 #include "controller.h"
 #include "logger.h"
@@ -5,6 +6,7 @@
 Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, configFile), m_database(new Database(getConfig(), this)), m_tcpServer(new QTcpServer(this)), m_webSocket(new QWebSocketServer("HOMEd", QWebSocketServer::NonSecureMode, this)), m_timer(new QTimer(this)), m_commands(QMetaEnum::fromType <Command> ())
 {
     QString username = getConfig()->value("server/username").toString(), password = getConfig()->value("server/password").toString(), guest = getConfig()->value("server/guest").toString();
+    QFile file(getConfig()->fileName());
     bool check = false;
 
     m_frontend = getConfig()->value("server/frontend", basePath().append("share/homed-web")).toString();
@@ -53,8 +55,31 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
     if (!check)
         return;
 
-    // TODO: remove username, password and guest from config file
     m_database->store(true);
+    check = false;
+
+    if (file.open(QFile::ReadWrite | QFile::Unbuffered))
+    {
+        QByteArray data = file.readAll();
+        int start = data.indexOf("[server]"), end = data.indexOf("[mqtt]", start);
+
+        if (end < 0)
+            end = data.length();
+
+        data.replace(start, end - start, QString(data.mid(start, end - start)).remove(QRegExp("\n(username|password|guest)=[^\n]*")).toUtf8());
+        file.seek(0);
+
+        if (file.resize(data.length()) && file.write(data) == data.length())
+            check = true;
+
+        fsync(file.handle());
+        file.close();
+    }
+
+    if (check)
+        return;
+
+    logWarning << "Settings not stored, config file write error";
 }
 
 QString Controller::includeList(const QString &path, const QString &type, const QString &pattern)
@@ -325,6 +350,9 @@ void Controller::readyRead(void)
 
         if (address.startsWith("::ffff:"))
             address = address.mid(7);
+
+        if (it != m_database->sessions().end())
+            it.value().address = address;
 
         if (it != m_database->sessions().end() && it.value().timestamp + UPDATE_SESSION_INTERVAL < now)
         {
