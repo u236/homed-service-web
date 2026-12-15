@@ -3,7 +3,7 @@
 #include "database.h"
 #include "logger.h"
 
-Database::Database(QSettings *config, QObject *parent) : QObject(parent), m_timer(new QTimer(this)), m_sync(false)
+Database::Database(QSettings *config, QObject *parent) : QObject(parent), m_timer(new QTimer(this)), m_sync(false), m_publish(false)
 {
     m_file.setFileName(config->value("server/database", "/opt/homed-web/database.json").toString());
     m_passive = config->value("server/passive", false).toBool();
@@ -47,10 +47,13 @@ void Database::init(void)
     }
 }
 
-void Database::store(bool sync)
+void Database::store(bool sync, bool publish)
 {
     if (sync)
         m_sync = true;
+
+    if (publish)
+        m_publish = true;
 
     m_timer->start(STORE_DELAY);
 }
@@ -79,8 +82,11 @@ void Database::write(void)
     if (!m_names.isEmpty())
         json.insert("names", m_names);
 
-    if (!m_passive)
+    if (m_publish && !m_passive)
+    {
         homed->mqttPublishStatus(json);
+        m_publish = false;
+    }
 
     if (!m_sync)
         return;

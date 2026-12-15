@@ -362,7 +362,7 @@ void Controller::readyRead(void)
             else
                 it.value().timestamp = now;
 
-            m_database->store(true);
+            m_database->store(true, false);
         }
 
         user = upgrade && items.contains("ticket") ? ticketUser(items.value("ticket")) : m_database->sessions().value(token).user;
@@ -389,7 +389,7 @@ void Controller::readyRead(void)
                         token = m_database->randomData(32).toHex();
                         httpResponse(socket, 301, {{"Location", QString(headers.value("x-ingress-path")).append('/')}, {"Cache-Control", "no-cache, no-store"}, {"Set-Cookie", QString("homed-auth-token=%1; path=/; max-age=%2; httponly; samesite=lax").arg(QString(token)).arg(COOKIE_MAX_AGE)}});
                         m_database->sessions().insert(token, {username, address, headers.value("user-agent"), now});
-                        m_database->store(true);
+                        m_database->store(true, false);
                     }
 
                     return;
@@ -420,7 +420,7 @@ void Controller::readyRead(void)
         else
             m_database->sessions().remove(token);
 
-        m_database->store(true);
+        m_database->store(true, false);
         return;
     }
 
@@ -497,7 +497,7 @@ void Controller::textMessageReceived(const QString &message)
                 continue;
             }
 
-            array.append(QJsonObject {{"session", hash}, {"user", it.value().user}, {"address", it.value().address}, {"agent", it.value().agent}, {"timestamp", it.value().timestamp}, {"current", it.key() == token}});
+            array.append(QJsonObject {{"session", hash}, {"user", it.value().user}, {"address", it.value().address}, {"agent", it.value().agent}, {"current", it.key() == token}});
             it++;
         }
 
@@ -511,7 +511,7 @@ void Controller::textMessageReceived(const QString &message)
                 it.key()->deleteLater();
             }
 
-            m_database->store(true);
+            m_database->store(true, false);
         }
 
         it.key()->sendTextMessage(QJsonDocument({{"topic", "sessions"}, {"message", array}}).toJson(QJsonDocument::Compact));
@@ -582,14 +582,14 @@ void Controller::pingClients(void)
         if (it.value().timestamp + SESSION_MAX_AGE < now)
         {
             it = m_database->sessions().erase(it);
-            m_database->store(true);
+            m_database->store(true, false);
             continue;
         }
 
         if (list.contains(it.key()) && it.value().timestamp + UPDATE_SESSION_INTERVAL < now)
         {
             it.value().timestamp = now;
-            m_database->store(true);
+            m_database->store(true, false);
         }
 
         it++;

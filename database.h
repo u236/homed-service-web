@@ -41,7 +41,7 @@ public:
     inline QMap <QString, Session> &sessions(void) { return m_sessions; }
 
     void init(void);
-    void store(bool sync = false);
+    void store(bool sync = false, bool publish = true);
 
     QByteArray randomData(int length);
 
@@ -49,7 +49,7 @@ private:
 
     QTimer *m_timer;
     QFile m_file;
-    bool m_sync, m_passive;
+    bool m_sync, m_publish, m_passive;
 
     QJsonArray m_dashboards;
     QJsonObject m_icons, m_names;

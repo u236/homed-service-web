@@ -40,6 +40,16 @@ class Socket
         fetch('manifest.json?' + Date.now()); // workaround for safari 26 bug: new WebSocket() to an IP host stalls until another HTTP request kicks the network thread
     }
 
+    getSessions()
+    {
+        this.ws.send(JSON.stringify({action: 'getSessions'}));
+    }
+
+    removeSession(session)
+    {
+        this.ws.send(JSON.stringify({action: 'removeSession', session: session}));
+    }
+
     subscribe(topic)
     {
         if (!this.subscriptions.includes(topic))
@@ -109,6 +119,57 @@ class Controller
             }
 
             this.showPage(location.hash ? decodeURI(location.hash).slice(1) : localStorage.getItem('homedPage') ?? 'dashboard');
+            return;
+        }
+
+        if (topic == 'sessions')
+        {
+            let table = modal.querySelector('table.sessions');
+
+            if (!table)
+                return;
+
+            table.innerHTML = null;
+
+            message.forEach(item =>
+            {
+                let row = table.insertRow(item.current ? 0 : -1);
+
+                for (let i = 0; i < 4; i++)
+                {
+                    let cell = row.insertCell();
+
+                    switch (i)
+                    {
+                        case 0: cell.textContent = item.user; break;
+                        case 1: cell.textContent = item.address; break;
+
+                        case 2:
+                        {
+                            let browser = Object.entries({Edge: /Edg/, Opera: /OPR/, Yandex: /YaBrowser/, Firefox: /Firefox|FxiOS/, Chrome: /Chrome|CriOS/, Safari: /Safari/}).find(([key, value]) => value.test(item.agent))?.[0];
+                            let system = Object.entries({iOS: /iPhone|iPad/, Android: /Android/, macOS: /Macintosh/, Linux: /Linux/, Windows: /Windows/}).find(([key, value]) => value.test(item.agent))?.[0];
+                            cell.textContent = browser && system ? browser + ', ' + system : item.agent;
+                            cell.classList.add('agent');
+                            break;
+                        }
+
+                        case 3:
+
+                            if (item.current)
+                            {
+                                row.classList.add('shade');
+                                cell.innerHTML = '<i class="mdi-map-marker-outline"></i>';
+                                break;
+                            }
+
+                            cell.innerHTML = '<i class="mdi-trash-can-outline"></i>';
+                            cell.classList.add('remove');
+                            cell.addEventListener('click', function() { this.socket.removeSession(item.session); }.bind(this));
+                            break;
+                    }
+                }
+            });
+
             return;
         }
 
@@ -1674,9 +1735,15 @@ window.onload = function()
             modal.querySelector('.current').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=current'}).then(function() { location.reload(); }); }.bind(this));
 
             if (!guest)
+            {
                 modal.querySelector('.all').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=all'}).then(function() { location.reload(); }); }.bind(this));
+                controller.socket.getSessions();
+            }
             else
+            {
+                modal.querySelector('.table').remove();
                 modal.querySelector('.all').remove();
+            }
 
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);

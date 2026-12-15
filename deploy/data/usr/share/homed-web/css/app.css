@@ -1705,7 +1705,7 @@ th:last-child, td:last-child {
     font-size: var(--font-size-mono);
 }
 
-#modal table td.otaData {
+#modal table td.otaData, #modal table td.agent {
     overflow: hidden;
     max-width: 200px;
     text-overflow: ellipsis;
