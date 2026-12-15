@@ -148,7 +148,7 @@ void Controller::fileResponse(QTcpSocket *socket, const QString &fileName)
     if (fileName == "/index.html" || fileName == "/login.html")
     {
         headers.insert("Cache-Control", "no-cache, no-store");
-        data = (fileName == "/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
+        data = (fileName == "/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"account\"><i class=\"mdi-account\"></i> ACCOUNT</span><span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
     }
 
     headers.insert("Content-Type", type);

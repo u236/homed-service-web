@@ -175,7 +175,7 @@ class ZigBee extends DeviceService
                 {
                     case 0: cell.innerHTML = '<span class="value">' + item.endpointId + '</span>'; break;
                     case 1: cell.innerHTML = '<span class="value">' + (this.clusterNames[binding.clusterId] ?? '[' + binding.clusterId + ']') + '</span>'; break;
-                    case 2: cell.innerHTML = isNaN(binding.groupId) ? (this.devices[binding.device]?.info.name ?? binding.device) + ' [' + binding.endpointId + ']' : 'Group ' + binding.groupId; break;
+                    case 2: cell.textContent = isNaN(binding.groupId) ? (this.devices[binding.device]?.info.name ?? binding.device) + ' [' + binding.endpointId + ']' : 'Group ' + binding.groupId; break;
 
                     case 3:
 
@@ -343,7 +343,7 @@ class ZigBee extends DeviceService
                         if (!item)
                             break;
 
-                        item.innerHTML = JSON.stringify(message, null, 2);
+                        item.textContent = JSON.stringify(message, null, 2);
                         break;
                     }
 
@@ -478,7 +478,7 @@ class ZigBee extends DeviceService
                     {
                         case 0:
 
-                            cell.innerHTML = device.info.name;
+                            cell.textContent = device.info.name;
                             cell.colSpan = 2;
 
                             if (device.info.note)
@@ -578,7 +578,7 @@ class ZigBee extends DeviceService
         {
             let ota, table;
 
-            this.content.querySelector('.name').innerHTML = device.info.name;
+            this.content.querySelector('.name').textContent = device.info.name;
             this.content.querySelector('.edit').addEventListener('click', function() { this.showDeviceEdit(device); }.bind(this));
             this.content.querySelector('.remove').addEventListener('click', function() { this.showDeviceRemove(device); }.bind(this));
             this.content.querySelector('.upgrade').addEventListener('click', function() { this.showDeviceUpgrade(device); }.bind(this));
@@ -623,7 +623,7 @@ class ZigBee extends DeviceService
 
         loadHTML('html/zigbee/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('input[name="name"]').placeholder = device.info.ieeeAddress;
             modal.querySelector('input[name="name"]').value = device.info.name != device.info.ieeeAddress ? device.info.name : '';
             modal.querySelector('textarea[name="note"]').value = device.info.note ?? '';
@@ -643,7 +643,7 @@ class ZigBee extends DeviceService
 
         loadHTML('html/zigbee/deviceRemove.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('.battery').style.display = device.info.powerSource != 1 && device.info.powerSource != 4 ? 'block' : 'none';
             modal.querySelector('.graceful').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id}, true); }.bind(this));
             modal.querySelector('.force').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id, force: true}, true); }.bind(this));
@@ -659,7 +659,7 @@ class ZigBee extends DeviceService
 
         loadHTML('html/zigbee/deviceUpgrade.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('.battery').style.display = device.info.powerSource != 1 && device.info.powerSource != 4 ? 'block' : 'none';
             modal.querySelector('.refresh').addEventListener('click', function() { modal.querySelector('.dataLoader').style.display = 'block'; modal.querySelectorAll('.otaData').forEach(cell => { cell.innerHTML = empty; }); this.serviceCommand({action: 'otaRefresh', device: device.id}); }.bind(this));
             modal.querySelector('.upgrade').addEventListener('click', function() { modal.querySelector('.dataLoader').style.display = 'block'; this.serviceCommand({action: 'otaUpgrade', device: device.id}); }.bind(this));
@@ -676,8 +676,8 @@ class ZigBee extends DeviceService
     {
         loadHTML('html/zigbee/deviceData.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
-            modal.querySelector('.json').innerHTML = JSON.stringify(device.info, null, 2);
+            modal.querySelector('.name').textContent = device.info.name;
+            modal.querySelector('.json').textContent = JSON.stringify(device.info, null, 2);
             modal.querySelector('.interview').addEventListener('click', function() { showModal(false); this.serviceCommand({action: 'interviewDevice', device: device.id, force: true}); }.bind(this));
             modal.querySelector('.close').addEventListener('click', function() { showModal(false); });
             showModal(true);
@@ -691,7 +691,7 @@ class ZigBee extends DeviceService
             let select = modal.querySelector('select[name="endpointId"]');
             let input = modal.querySelector('input[name="groupId"]');
 
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
 
             device.info.endpoints?.filter(item => item.inClusters?.includes(4)).forEach(item =>
             {
@@ -808,7 +808,7 @@ class ZigBee extends DeviceService
             let endpointList = modal.querySelector('select[name="endpointId"]');
             let clusterList = modal.querySelector('select[name="clusterId"]');
 
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
 
             device.info.endpoints?.forEach(item =>
             {
@@ -862,7 +862,7 @@ class ZigBee extends DeviceService
         {
             let select = modal.querySelector('select[name="endpointId"]');
 
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
 
             device.info.endpoints?.forEach(item =>
             {

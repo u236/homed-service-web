@@ -67,7 +67,7 @@ class Automation
 
             if (row)
             {
-                row.querySelector('.value').innerHTML = this.status.states[state];
+                row.querySelector('.value').textContent = this.status.states[state];
                 return;
             }
 
@@ -80,7 +80,7 @@ class Automation
 
                 switch (i)
                 {
-                    case 0: cell.innerHTML = state; break;
+                    case 0: cell.textContent = state; break;
                     case 1: cell.innerHTML = '<span class="value">' + this.status.states[state] + '</span>'; break;
 
                     case 2:
@@ -808,7 +808,7 @@ class Automation
                     {
                         case 0:
 
-                            cell.innerHTML = item.name;
+                            cell.textContent = item.name;
                             cell.colSpan = 2;
 
                             if (item.note)
@@ -913,7 +913,7 @@ class Automation
             }.bind(this));
 
             this.content.querySelector('.name').innerHTML = this.data.name + (this.uuid ? '' : ' <span class="value warning">NEW</span>') + (this.data.active ? '' : ' <span class="value shade">INACTIVE</span>');
-            this.content.querySelector('.note').innerHTML = this.data.note ?? '';
+            this.content.querySelector('.note').textContent = this.data.note ?? '';
             this.content.querySelector('.mode').innerHTML = '<span class="value">' + this.data.mode + '</span>';
             this.content.querySelector('.debounce').innerHTML = '<span class="value">' + (this.data.debounce ?? 0) + '</span> seconds';
             this.content.querySelector('.active').innerHTML = this.data.active ? '<i class="mdi-check-circle success"></i>' : '<i class="mdi-close-circle shade"></i>';
@@ -985,7 +985,7 @@ class Automation
     {
         loadHTML('html/automation/automationEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = this.data.name;
+            modal.querySelector('.name').textContent = this.data.name;
             modal.querySelector('input[name="name"]').value = this.data.name;
             modal.querySelector('textarea[name="note"]').value = this.data.note ?? '';
             modal.querySelector('select[name="mode"]').value = this.data.mode ?? 'parallel';
@@ -1017,7 +1017,7 @@ class Automation
     {
         loadHTML('html/automation/automationRemove.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = this.data.name;
+            modal.querySelector('.name').textContent = this.data.name;
             modal.querySelector('.remove').addEventListener('click', function() { this.controller.socket.publish('command/' + this.service, {action: 'removeAutomation', automation: this.uuid}); this.controller.clearPage(); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);
@@ -2082,7 +2082,7 @@ class Automation
     {
         loadHTML('html/automation/alert.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = this.data.name;
+            modal.querySelector('.name').textContent = this.data.name;
             modal.querySelector('.leave').addEventListener('click', function() { this.updated = false; this.controller.showPage(page); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);

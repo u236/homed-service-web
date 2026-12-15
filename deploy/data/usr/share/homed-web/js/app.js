@@ -296,7 +296,7 @@ class Controller
                     if (services.length > 7)
                         itemName = itemName.replace(name, services.length > 10 && itemName.match(/^(zigbee|matter|modbus)\//) ? short[index].substring(0, 2) : short[index]);
 
-                    item.innerHTML = itemName;
+                    item.textContent = itemName;
                     item.dataset.service = service;
                     item.addEventListener('click', function() { this.showPage(service); }.bind(this));
 
@@ -758,7 +758,7 @@ class Controller
         if (warning)
         {
             let element = content.querySelector('.warning');
-            setTimeout(function() { if (element.isConnected) { element.innerHTML = warning; console.log(warning); } }, 1000);
+            setTimeout(function() { if (element.isConnected) { element.textContent = warning; console.log(warning); } }, 1000);
         }
 
         showModal(false);
@@ -1255,7 +1255,7 @@ class DeviceService
         {
             let table;
 
-            this.content.querySelector('.name').innerHTML = device.info.name;
+            this.content.querySelector('.name').textContent = device.info.name;
             this.content.querySelector('.edit').addEventListener('click', function() { this.showDeviceEdit(device); }.bind(this));
             this.content.querySelector('.remove').addEventListener('click', function() { this.showDeviceRemove(device); }.bind(this));
 
@@ -1298,7 +1298,7 @@ class DeviceService
     {
         loadHTML('html/' + this.service.split('/')[0] + '/deviceRemove.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('.remove').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id}, true); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);

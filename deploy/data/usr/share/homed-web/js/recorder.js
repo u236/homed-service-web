@@ -992,7 +992,7 @@ class Recorder
                 addDropdown(modal.querySelector('.dropdown'), Object.keys(properties), function(key)
                 {
                     data = properties[key];
-                    modal.querySelector('.property').innerHTML = key;
+                    modal.querySelector('.property').textContent = key;
                     modal.querySelector('.property').classList.remove('error');
 
                 }.bind(this));

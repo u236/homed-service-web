@@ -144,7 +144,7 @@ class Custom extends DeviceService
                     {
                         case 0:
 
-                            cell.innerHTML = device.info.name;
+                            cell.textContent = device.info.name;
                             cell.colSpan = 2;
 
                             if (device.info.note)
@@ -152,7 +152,7 @@ class Custom extends DeviceService
 
                             break;
 
-                        case 1: cell.innerHTML = device.id; cell.classList.add('mobileHidden'); break;
+                        case 1: cell.textContent = device.id; cell.classList.add('mobileHidden'); break;
                         case 2: cell.innerHTML = '<span class="value">' + device.info.exposes.length + '</span>'; cell.classList.add('center'); break;
                         case 3: cell.innerHTML = this.parseValue(device.info, 'real'); cell.classList.add('center'); break;
                         case 4: cell.innerHTML = this.parseValue(device.info, 'discovery'); cell.classList.add('center', 'mobileHidden'); break;
@@ -180,7 +180,7 @@ class Custom extends DeviceService
 
         loadHTML('html/custom/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('input[name="name"]').value = device.info.name;
             modal.querySelector('textarea[name="note"]').value = device.info.note ?? '';
             modal.querySelector('input[name="id"]').value = device.info.id;

@@ -490,7 +490,7 @@ function addExpose(table, device, endpointId, expose, names = true)
                         controller.setPropertyIcon(item, icon);
                         controller.setPropertyName(item, modal.querySelector('input[name="name"]').value.trim());
                         labelCell.querySelector('.exposeIcon').className = 'mdi-' + iconName(device, endpoint, property) + ' exposeIcon';
-                        labelCell.querySelector('.name').innerHTML = exposeTitle(device, endpoint, property);
+                        labelCell.querySelector('.name').textContent = exposeTitle(device, endpoint, property);
                         showModal(false);
                     });
 
@@ -699,7 +699,7 @@ function updateExpose(device, endpointId, property, data)
                 input.value = property.endsWith('Hour') ? value + ':' + time[1] : time[0] + ':' + value;
 
                 cell.dataset.value = input.value;
-                cell.innerHTML = input.value;
+                cell.textContent = input.value;
             }
 
             return;
@@ -808,7 +808,7 @@ function updateExpose(device, endpointId, property, data)
                     if (cell.dataset.value == value)
                         break;
 
-                    cell.innerHTML = value + (cell.dataset.unit ? ' ' + cell.dataset.unit : '');
+                    cell.textContent = value + (cell.dataset.unit ? ' ' + cell.dataset.unit : '');
                     break;
             }
 

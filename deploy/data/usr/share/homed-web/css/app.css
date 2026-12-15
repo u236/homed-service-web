@@ -1930,15 +1930,15 @@ th:last-child, td:last-child {
     padding: 0 5px;
 }
 
-#hotkeys, #toggleIcons, #toggleTheme, #toggleWide, #logout {
+#hotkeys, #toggleIcons, #toggleTheme, #toggleWide, #account, #logout {
     cursor: pointer;
 }
 
-#toggleIcons, #toggleTheme, #toggleWide, #logout {
+#toggleIcons, #toggleTheme, #toggleWide, #account, #logout {
     padding: 0 5px;
 }
 
-#hotkeys:hover, #toggleIcons:hover, #toggleTheme:hover, #toggleWide:hover, #logout:hover {
+#hotkeys:hover, #toggleIcons:hover, #toggleTheme:hover, #toggleWide:hover, #account:hover, #logout:hover {
     color: var(--color-main);
 }
 
@@ -1960,6 +1960,7 @@ th:last-child, td:last-child {
     .mobileHidden { display: none; }
     .header, .footer, .content { padding: 0 5px; }
     .header .dropdown .list { left: 13px; padding-right: 10px;}
+    .footer .container { justify-content: center; }
     .automationInfo td span { max-width: 150px; }
     .automationInfo td:first-child, .itemInfo td:first-child { width: 75px; }
     .tiled .dashboardBlock tr:not(.label):has(td.value:not([data-type="action"])) td.label .name { font-size: var(--font-size-small); }

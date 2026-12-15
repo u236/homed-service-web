@@ -194,7 +194,7 @@ class Modbus extends DeviceService
                     {
                         case 0:
 
-                            cell.innerHTML = device.info.name;
+                            cell.textContent = device.info.name;
                             cell.colSpan = 2;
 
                             if (device.info.note)
@@ -230,7 +230,7 @@ class Modbus extends DeviceService
 
         loadHTML('html/modbus/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('input[name="name"]').value = device.info.name;
             modal.querySelector('textarea[name="note"]').value = device.info.note ?? '';
 

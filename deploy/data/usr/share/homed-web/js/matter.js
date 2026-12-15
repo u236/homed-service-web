@@ -190,7 +190,7 @@ class Matter extends DeviceService
                     {
                         case 0:
 
-                            cell.innerHTML = device.info.name;
+                            cell.textContent = device.info.name;
                             cell.colSpan = 2;
 
                             if (device.info.note)
@@ -198,7 +198,7 @@ class Matter extends DeviceService
 
                             break;
 
-                        case 1: cell.innerHTML = device.info.modelName ?? ''; cell.classList.add('mobileHidden'); break;
+                        case 1: cell.textContent = device.info.modelName ?? ''; cell.classList.add('mobileHidden'); break;
                         case 2: cell.innerHTML = this.parseValue(device.info, 'discovery'); cell.classList.add('center', 'mobileHidden'); break;
                         case 3: cell.innerHTML = this.parseValue(device.info, 'cloud'); cell.classList.add('center', 'mobileHidden'); break;
                     }
@@ -236,7 +236,7 @@ class Matter extends DeviceService
     {
         loadHTML('html/matter/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('input[name="name"]').placeholder = device.id;
             modal.querySelector('input[name="name"]').value = device.info.name != device.id ? device.info.name : '';
             modal.querySelector('textarea[name="note"]').value = device.info.note ?? '';

@@ -183,7 +183,7 @@ class Display extends DeviceService
                     {
                         case 0:
 
-                            cell.innerHTML = device.info.name;
+                            cell.textContent = device.info.name;
                             cell.colSpan = 2;
 
                             if (device.info.note)
@@ -191,7 +191,7 @@ class Display extends DeviceService
 
                             break;
 
-                        case 1: cell.innerHTML = device.id; cell.classList.add('mobileHidden'); break;
+                        case 1: cell.textContent = device.id; cell.classList.add('mobileHidden'); break;
                         case 2: cell.innerHTML = '<span class="value">' + (device.info.pages?.length ?? 0) + '</span>'; cell.classList.add('center'); break;
                         case 3: cell.innerHTML = this.parseValue(device.info, 'discovery'); cell.classList.add('center', 'mobileHidden'); break;
                         case 4: cell.innerHTML = this.parseValue(device.info, 'cloud'); cell.classList.add('center', 'mobileHidden'); break;
@@ -229,7 +229,7 @@ class Display extends DeviceService
 
         loadHTML('html/display/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('input[name="name"]').value = device.info.name;
             modal.querySelector('textarea[name="note"]').value = device.info.note ?? '';
             modal.querySelector('input[name="id"]').value = device.info.id;
@@ -294,7 +294,7 @@ class Display extends DeviceService
                 if (page.note)
                 {
                     let note = document.createElement('div');
-                    note.innerHTML += page.note;
+                    note.textContent += page.note;
                     note.classList.add('note');
                     element.append(note);
                 }
@@ -347,7 +347,7 @@ class Display extends DeviceService
                     switch (i)
                     {
                         case 0:
-                            cell.innerHTML = this.pageName(device, page);
+                            cell.textContent = this.pageName(device, page);
                             cell.classList.add('edit');
                             cell.addEventListener('click', function() { this.showPageEdit(device, index, function() { this.showLayoutEdit(device); }.bind(this)); }.bind(this));
                             break;
@@ -380,7 +380,7 @@ class Display extends DeviceService
 
         loadHTML('html/display/layoutEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.info.name;
+            modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('.add').addEventListener('click', function() { this.showPageEdit(device, null, function() { this.showLayoutEdit(device); }.bind(this)); }.bind(this));
             modal.querySelector('.save').addEventListener('click', function() { this.serviceCommand({action: 'updateDevice', device: device.id, data: device.info}); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { device.info.pages = this.backup; showModal(false); }.bind(this));

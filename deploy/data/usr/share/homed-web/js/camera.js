@@ -279,7 +279,7 @@ class Camera
 
                     switch (i)
                     {
-                        case 0: cell.innerHTML = device.name; break;
+                        case 0: cell.textContent = device.name; break;
 
                         case 1:
 
@@ -364,9 +364,9 @@ class Camera
             let list = device.frame ? device.frame.split('|').map(item => item.trim()) : new Array();
             let video = this.addVideo(this.content.querySelector('.cameraView'));
 
-            this.content.querySelector('.name').innerHTML = device.name;
-            this.content.querySelector('.id').innerHTML = device.id;
-            this.content.querySelector('.mainStream').innerHTML = device.mainStream;
+            this.content.querySelector('.name').textContent = device.name;
+            this.content.querySelector('.id').textContent = device.id;
+            this.content.querySelector('.mainStream').textContent = device.mainStream;
             this.content.querySelector('.subStream').innerHTML = device.subStream ?? '<i class="mdi-close-circle shade"></i>';
             this.content.querySelector('.frame').innerHTML = list.length ? '<a href="' + list[0] + '" target="_blank">' + list[0] + '</a>' + (list[1] ? ' <span class="shade">| ' + list[1] + '</span>' : '') : '<i class="mdi-close-circle shade"></i>';
             this.content.querySelector('.preload').innerHTML = '<i class="mdi-' + (device.preload ? 'check-circle success' : 'close-circle shade') + '"></i>';
@@ -395,7 +395,7 @@ class Camera
 
         loadHTML('html/camera/deviceEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.name;
+            modal.querySelector('.name').textContent = device.name;
             modal.querySelector('input[name="name"]').value = device.name;
             modal.querySelector('input[name="mainStream"]').value = device.mainStream ?? '';
             modal.querySelector('input[name="subStream"]').value = device.subStream ?? '';
@@ -419,7 +419,7 @@ class Camera
     {
         loadHTML('html/camera/deviceRemove.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = device.name;
+            modal.querySelector('.name').textContent = device.name;
             modal.querySelector('.remove').addEventListener('click', function() { this.controller.socket.publish('command/camera', {action: 'removeDevice', device: device.id}); this.controller.clearPage(); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);

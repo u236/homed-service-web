@@ -549,7 +549,7 @@ class Dashboard
                     if (block.note)
                     {
                         let note = document.createElement('div');
-                        note.innerHTML += block.note;
+                        note.textContent += block.note;
                         note.classList.add('note');
                         element.append(note);
                     }
@@ -748,7 +748,7 @@ class Dashboard
                     switch (i)
                     {
                         case 0:
-                            cell.innerHTML = this.blockName(dashboard, block);
+                            cell.textContent = this.blockName(dashboard, block);
                             cell.classList.add('edit');
                             cell.addEventListener('click', function() { this.showBlockEdit(dashboard, index, function() { this.showDashboardEdit(dashboard); }.bind(this)); }.bind(this));
                             break;
@@ -781,7 +781,7 @@ class Dashboard
 
         loadHTML('html/dashboard/dashboardEdit.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = this.dashboardName(dashboard, false);
+            modal.querySelector('.name').textContent = this.dashboardName(dashboard, false);
             modal.querySelector('input[name="name"]').value = dashboard.name ?? '';
             modal.querySelector('select[name="mode"]').value = dashboard.mode ?? 'default';
             modal.querySelector('select[name="columnPriority"]').value = dashboard.columnPriority ?? 'equal';
@@ -858,7 +858,7 @@ class Dashboard
     {
         loadHTML('html/dashboard/dashboardRemove.html', this, modal.querySelector('.data'), function()
         {
-            modal.querySelector('.name').innerHTML = this.dashboardName(dashboard, false);
+            modal.querySelector('.name').textContent = this.dashboardName(dashboard, false);
             modal.querySelector('.remove').addEventListener('click', function() { this.status.dashboards.splice(this.index, 1); this.setIndex(0); this.storeDashboards(); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);
@@ -938,7 +938,7 @@ class Dashboard
                 if (dashboard.overview)
                     return;
 
-                option.innerHTML = this.dashboardName(dashboard, false);
+                option.textContent = this.dashboardName(dashboard, false);
                 option.value = index;
                 modal.querySelector('select[name="dashboard"]').append(option);
             });
@@ -1125,7 +1125,7 @@ class Dashboard
         loadHTML('html/dashboard/itemMissing.html', this, modal.querySelector('.data'), function()
         {
             modal.querySelector('.name').innerHTML = item.name ?? item.endpoint + ' <i class="mdi-arrow-right"></i> ' + exposeTitle(this.controller.findDevice(item), item.endpoint, item.expose ?? item.property);
-            modal.querySelector('.endpoint').innerHTML = item.endpoint;
+            modal.querySelector('.endpoint').textContent = item.endpoint;
 
             if (!guest)
                 modal.querySelector('.edit').addEventListener('click', function() { this.showItemEdit(dashboard, block, item); }.bind(this));
