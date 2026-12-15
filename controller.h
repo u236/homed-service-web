@@ -50,7 +50,7 @@ private:
     QMetaEnum m_commands;
 
     QString m_frontend, m_title;
-    bool m_debug, m_auth;
+    bool m_debug;
 
     QList <QString> m_retained, m_types;
     QMap <QString, QByteArray> m_messages;

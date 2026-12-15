@@ -6,7 +6,7 @@
 
 Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, configFile), m_database(new Database(getConfig(), this)), m_tcpServer(new QTcpServer(this)), m_webSocket(new QWebSocketServer("HOMEd", QWebSocketServer::NonSecureMode, this)), m_timer(new QTimer(this)), m_commands(QMetaEnum::fromType <Command> ())
 {
-    QString username = getConfig()->value("server/username").toString(), password = getConfig()->value("server/password").toString(), guest = getConfig()->value("server/guest").toString();
+    QString username = getConfig()->value("server/username").toString(), password = getConfig()->value("server/password").toString();
     QFile file(getConfig()->fileName());
     bool check = false;
 
@@ -30,34 +30,19 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
     m_timer->start(10000);
     m_database->init();
 
-    if (!username.isEmpty() && !password.isEmpty())
-    {
-        for (auto it = m_database->users().begin(); it != m_database->users().end(); it++)
-        {
-            if (!it.value().privileged)
-                continue;
-
-            m_database->users().erase(it);
-            break;
-        }
-
-        m_database->users().insert(username, {password, QString(), true});
-        check = true;
-    }
-
-    if (!guest.isEmpty())
-    {
-        m_database->users().insert("guest", {guest, QString(), false});
-        check = true;
-    }
-
-    m_auth = !m_database->users().isEmpty();
-
-    if (!check)
+    if (username.isEmpty() || password.isEmpty())
         return;
 
-    m_database->store(true);
-    check = false;
+    for (auto it = m_database->users().begin(); it != m_database->users().end(); it++)
+    {
+        if (!it.value().privileged)
+            continue;
+
+        m_database->users().erase(it);
+        break;
+    }
+
+    m_database->users().insert(username, {password, QString(), true});
 
     if (file.open(QFile::ReadWrite | QFile::Unbuffered))
     {
@@ -67,7 +52,7 @@ Controller::Controller(const QString &configFile) : HOMEd(SERVICE_VERSION, confi
         if (end < 0)
             end = data.length();
 
-        data.replace(start, end - start, QString(data.mid(start, end - start)).remove(QRegExp("\n(username|password|guest)=[^\n]*")).toUtf8());
+        data.replace(start, end - start, QString(data.mid(start, end - start)).remove(QRegExp("\n\\s*(username|password|guest)\\s*=[^\n]*")).toUtf8()); // TODO: remove guest in future releases
         file.seek(0);
 
         if (file.resize(data.length()) && file.write(data) == data.length())
@@ -163,7 +148,7 @@ void Controller::fileResponse(QTcpSocket *socket, const QString &fileName)
     if (fileName == "/index.html" || fileName == "/login.html")
     {
         headers.insert("Cache-Control", "no-cache, no-store");
-        data = (fileName == "/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_auth ? "<span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>" : QString()).remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
+        data = (fileName == "/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
     }
 
     headers.insert("Content-Type", type);
@@ -343,7 +328,7 @@ void Controller::readyRead(void)
     token = cookies.value("homed-auth-token").toUtf8();
     upgrade = headers.value("upgrade") == "websocket";
 
-    if (m_auth)
+    if (!m_database->users().isEmpty())
     {
         QString address = !headers.value("x-real-ip").isEmpty() ? headers.value("x-real-ip") : !headers.value("x-forwarded-for").isEmpty() ? headers.value("x-forwarded-for").split(',').value(0).trimmed() : socket->peerAddress().toString(), user;
         qint64 now = QDateTime::currentSecsSinceEpoch();
@@ -480,7 +465,7 @@ void Controller::textMessageReceived(const QString &message)
         QString token = it.key()->parent()->property("token").toString(), remove;
         QJsonArray array;
 
-        if (guest)
+        if (guest || !m_database->sessions().contains(token))
         {
             it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
             return;
