@@ -66,6 +66,9 @@ private:
     void httpResponse(QTcpSocket *socket, quint16 code, const QMap <QString, QString> &headers = QMap <QString, QString> (), const QByteArray &response = QByteArray());
     void fileResponse(QTcpSocket *socket, const QString &fileName);
 
+    void errorResponse(QWebSocket *client, const QString &message = QString());
+    void closeSessions(const QString &user, const QString &token = QString());
+
 public slots:
 
     void quit(void) override;

@@ -80,8 +80,8 @@ QString Controller::includeList(const QString &path, const QString &type, const 
 
 QString Controller::ticketUser(const QString &ticket)
 {
-    QString user;
     auto it = m_tickets.find(ticket);
+    QString user;
 
     if (it != m_tickets.end())
     {
@@ -156,6 +156,36 @@ void Controller::fileResponse(QTcpSocket *socket, const QString &fileName)
 
     httpResponse(socket, 200, headers, data);
     file.close();
+}
+
+void Controller::errorResponse(QWebSocket *client, const QString &message)
+{
+    client->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", message.isEmpty() ? "access denied" : message}}).toJson(QJsonDocument::Compact));
+}
+
+void Controller::closeSessions(const QString &user, const QString &token)
+{
+    QList <QString> list;
+
+    for (auto it = m_database->sessions().begin(); it != m_database->sessions().end(); NULL)
+    {
+        if (it.key() != token && it.value().user == user)
+        {
+            list.append(it.key());
+            it = m_database->sessions().erase(it);
+            continue;
+        }
+
+        it++;
+    }
+
+    for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+    {
+        if (!list.contains(it.key()->parent()->property("token").toString()))
+            continue;
+
+        it.key()->deleteLater();
+    }
 }
 
 void Controller::quit(void)
@@ -417,8 +447,8 @@ void Controller::readyRead(void)
 
     if (upgrade)
     {
-        socket->setProperty("guest", guest);
         socket->setProperty("token", token);
+        socket->setProperty("guest", guest);
         m_webSocket->handleConnection(socket);
         m_sockets.removeAll(socket);
         return;
@@ -430,15 +460,25 @@ void Controller::readyRead(void)
 void Controller::clientConnected(void)
 {
     QWebSocket *client = m_webSocket->nextPendingConnection();
+
     connect(client, &QWebSocket::disconnected, this, &Controller::clientDisconnected);
     connect(client, &QWebSocket::textMessageReceived, this, &Controller::textMessageReceived);
 
-    if (mqttStatus())
-        client->sendTextMessage(QJsonDocument({{"topic", "setup"}, {"message", QJsonObject {{"guest", client->parent()->property("guest").toBool()}}}}).toJson(QJsonDocument::Compact));
-    else
-        client->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "mqtt disconnected"}}).toJson(QJsonDocument::Compact));
-
     m_clients.insert(client, QList <QString> ());
+
+    if (mqttStatus())
+    {
+        QJsonObject json = {{"guest", client->parent()->property("guest").toBool()}};
+        QString user = m_database->sessions().value(client->parent()->property("token").toString()).user;
+
+        if (!user.isEmpty())
+            json.insert("user", user);
+
+        client->sendTextMessage(QJsonDocument({{"topic", "setup"}, {"message", json}}).toJson(QJsonDocument::Compact));
+        return;
+    }
+
+    errorResponse(client, "mqtt disconnected");
 }
 
 void Controller::clientDisconnected(void)
@@ -451,23 +491,78 @@ void Controller::clientDisconnected(void)
 void Controller::textMessageReceived(const QString &message)
 {
     QJsonObject json = QJsonDocument::fromJson(message.toUtf8()).object();
-    QString action = json.value("action").toString(), topic = json.value("topic").toString();
+    QString action = json.value("action").toString(), topic = json.value("topic").toString(), token;
     auto it = m_clients.find(reinterpret_cast <QWebSocket*> (sender()));
     bool guest;
 
     if (it == m_clients.end())
         return;
 
+    token = it.key()->parent()->property("token").toString();
     guest = it.key()->parent()->property("guest").toBool();
+
+    if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword")
+    {
+        QString user = guest ? m_database->sessions().value(token).user : json.value("user").toString(), password = json.value("password").toString();
+        QJsonArray array;
+
+        if (!m_database->sessions().contains(token) || (guest && action != "setPassword"))
+        {
+            errorResponse(it.key());
+            return;
+        }
+
+        if (action == "addUser" && !user.isEmpty() && !password.isEmpty() && !m_database->users().contains(user))
+        {
+            m_database->users().insert(user, {password, QString(), false});
+            m_database->store(true, false);
+        }
+
+        if (action == "removeUser" && m_database->users().contains(user))
+        {
+            if (m_database->users().value(user).privileged)
+            {
+                for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+                    it.key()->deleteLater();
+
+                m_database->users().clear();
+                m_database->sessions().clear();
+                m_tickets.clear();
+            }
+            else
+            {
+                closeSessions(user, token);
+                m_database->users().remove(user);
+            }
+
+            m_database->store(true, false);
+        }
+
+        if (action == "setPassword" && !password.isEmpty() && m_database->users().contains(user))
+        {
+            closeSessions(user, token);
+            m_database->users().find(user).value().password = password;
+            m_database->store(true, false);
+        }
+
+        if (guest || m_database->users().isEmpty())
+            return;
+
+        for (auto it = m_database->users().begin(); it != m_database->users().end(); it++)
+            array.append(QJsonObject {{"user", it.key()}, {"totp", !it.value().secret.isEmpty()}});
+
+        it.key()->sendTextMessage(QJsonDocument({{"topic", "users"}, {"message", array}}).toJson(QJsonDocument::Compact));
+        return;
+    }
 
     if (action == "getSessions" || action == "removeSession")
     {
-        QString token = it.key()->parent()->property("token").toString(), remove;
         QJsonArray array;
+        QString remove;
 
-        if (guest || !m_database->sessions().contains(token))
+        if (!m_database->sessions().contains(token) || guest)
         {
-            it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
+            errorResponse(it.key());
             return;
         }
 
@@ -530,7 +625,7 @@ void Controller::textMessageReceived(const QString &message)
 
         if (guest && (topic.startsWith("command/") ? !command.startsWith("get") && command != "callScene" : !topic.startsWith("td/")))
         {
-            it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
+            errorResponse(it.key());
             return;
         }
 
