@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <QCryptographicHash>
 #include <QDir>
 #include "controller.h"
 #include "logger.h"
@@ -465,44 +466,93 @@ void Controller::clientDisconnected(void)
 void Controller::textMessageReceived(const QString &message)
 {
     QJsonObject json = QJsonDocument::fromJson(message.toUtf8()).object();
-    QString action = json.value("action").toString(), subTopic = json.value("topic").toString();
+    QString action = json.value("action").toString(), topic = json.value("topic").toString();
     auto it = m_clients.find(reinterpret_cast <QWebSocket*> (sender()));
+    bool guest;
 
-    if (it == m_clients.end() || subTopic.isEmpty())
+    if (it == m_clients.end())
+        return;
+
+    guest = it.key()->parent()->property("guest").toBool();
+
+    if (action == "getSessions" || action == "removeSession")
+    {
+        QString token = it.key()->parent()->property("token").toString(), remove;
+        QJsonArray array;
+
+        if (guest)
+        {
+            it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
+            return;
+        }
+
+        for (auto it = m_database->sessions().begin(); it != m_database->sessions().end(); NULL)
+        {
+            QString hash = QCryptographicHash::hash(it.key().toUtf8(), QCryptographicHash::Md5).toHex();
+
+            if (action == "removeSession" && it.key() != token && hash == json.value("session").toString())
+            {
+                remove = it.key();
+                it = m_database->sessions().erase(it);
+                continue;
+            }
+
+            array.append(QJsonObject {{"session", hash}, {"user", it.value().user}, {"address", it.value().address}, {"agent", it.value().agent}, {"timestamp", it.value().timestamp}, {"current", it.key() == token}});
+            it++;
+        }
+
+        if (!remove.isEmpty())
+        {
+            for (auto it = m_clients.begin(); it != m_clients.end(); it++)
+            {
+                if (it.key()->parent()->property("token").toString() != remove)
+                    continue;
+
+                it.key()->deleteLater();
+            }
+
+            m_database->store(true);
+        }
+
+        it.key()->sendTextMessage(QJsonDocument({{"topic", "sessions"}, {"message", array}}).toJson(QJsonDocument::Compact));
+        return;
+    }
+
+    if (topic.isEmpty())
         return;
 
     if (action == "subscribe")
     {
         QWebSocket* client = it.key();
 
-        if (!it.value().contains(subTopic))
-            it.value().append(subTopic);
+        if (!it.value().contains(topic))
+            it.value().append(topic);
 
         for (auto it = m_messages.begin(); it != m_messages.end(); it++)
         {
-            if (subTopic.endsWith('#') ? !it.key().startsWith(subTopic.mid(0, subTopic.indexOf("#"))) : it.key() != subTopic)
+            if (topic.endsWith('#') ? !it.key().startsWith(topic.mid(0, topic.indexOf("#"))) : it.key() != topic)
                 continue;
 
             client->sendTextMessage(QJsonDocument({{"topic", it.key()}, {"message", QJsonDocument::fromJson(it.value()).object()}}).toJson(QJsonDocument::Compact));
         }
 
-        mqttSubscribe(mqttTopic(subTopic));
+        mqttSubscribe(mqttTopic(topic));
     }
     else if (action == "publish")
     {
         QJsonObject message = json.value("message").toObject();
         QString command = message.value("action").toString();
 
-        if (it.key()->parent()->property("guest").toBool() && (subTopic.startsWith("command/") ? !command.startsWith("get") && command != "callScene" : !subTopic.startsWith("td/")))
+        if (guest && (topic.startsWith("command/") ? !command.startsWith("get") && command != "callScene" : !topic.startsWith("td/")))
         {
             it.key()->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", "access denied"}}).toJson(QJsonDocument::Compact));
             return;
         }
 
-        mqttPublish(mqttTopic(subTopic), message);
+        mqttPublish(mqttTopic(topic), message);
     }
     else if (action == "unsubscribe")
-        it.value().removeAll(subTopic);
+        it.value().removeAll(topic);
 }
 
 void Controller::pingClients(void)
