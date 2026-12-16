@@ -1,13 +1,17 @@
 <div class="title">
     <span class="name"></span>
 </div>
+<div class="notice">
+    <span class="shade"></span>
+</div>
 <form>
     <label>Password:</label>
-    <input type="password" name="password" required>
+    <input type="password" name="password" placeholder="Leave empty to keep current password">
     <label>Confirm:</label>
-    <input type="password" name="confirm" required>
+    <input type="password" name="confirm" placeholder="Repeat new password">
 </form>
 <div class="buttons">
+    <button class="secret"></button>
     <button class="save"><i class="mdi-check-circle"></i> Save</button>
     <button class="cancel"><i class="mdi-close-circle"></i> Cancel</button>
 </div>

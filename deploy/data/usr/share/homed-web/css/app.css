@@ -1810,7 +1810,7 @@ th:last-child, td:last-child {
     vertical-align: bottom;
 }
 
-#modal .users td span.value {
+#modal .users td span.flag {
     top: -1px;
 }
 
@@ -1871,6 +1871,34 @@ th:last-child, td:last-child {
     margin: 3px 0;
     border: none;
     background-color: var(--border-main);
+}
+
+#modal .qr {
+    display: grid;
+    column-gap: 10px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: repeat(4, auto) 1fr;
+}
+
+#modal .qr svg {
+    display: block;
+}
+
+#modal .qr input[name="key"] {
+    background-color: var(--background-shade);
+    font-family: var(--font-mono);
+}
+
+#modal .qr .note {
+    margin-bottom: 10px;
+}
+
+#modal .qr .image {
+    grid-row: 1 / 6;
+    align-self: start;
+    overflow: hidden;
+    border: 1px solid var(--border-main);
+    border-radius: var(--border-radius);
 }
 
 #modal[data-fullscreen] .data {
@@ -1972,6 +2000,8 @@ th:last-child, td:last-child {
     .tiled .dashboardBlock tr[data-size] td.camera { display: block; }
     .tiled .dashboardBlock tr[data-size] td.camera video { height: auto; }
     .tiled .dashboardBlock tr[data-size] td.camera .placeholder { height: 20px; }
+    #modal .qr { display: block; }
+    #modal .qr .image { width: fit-content; margin-bottom: 10px; }
     #toast { left: 15px; width: auto; }
 }
 

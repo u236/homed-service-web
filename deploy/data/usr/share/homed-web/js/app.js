@@ -1,4 +1,4 @@
-let modal, controller, drag, dropdown, user, guest = true, icons = localStorage.getItem('homedIcons') ?? 'on', theme = localStorage.getItem('homedTheme') ?? 'dark', wide = localStorage.getItem('homedWide') ?? 'off', empty = '<span class="shade">&bull;</span>', cache = new Object(), plugins = new Array();
+let modal, controller, drag, dropdown, user, secret, guest = true, icons = localStorage.getItem('homedIcons') ?? 'on', theme = localStorage.getItem('homedTheme') ?? 'dark', wide = localStorage.getItem('homedWide') ?? 'off', empty = '<span class="shade">&bull;</span>', cache = new Object(), plugins = new Array();
 
 class Socket
 {
@@ -58,6 +58,16 @@ class Socket
     setPassword(user, password)
     {
         this.ws.send(JSON.stringify({action: 'setPassword', user: user, password: password}));
+    }
+
+    setSecret(user, secret, code)
+    {
+        this.ws.send(JSON.stringify({action: 'setSecret', user: user, secret: secret, code: code}));
+    }
+
+    removeSecret(user)
+    {
+        this.ws.send(JSON.stringify({action: 'removeSecret', user: user}));
     }
 
     getSessions()
@@ -137,6 +147,7 @@ class Controller
         if (topic == 'setup')
         {
             user = message.user;
+            secret = message.secret;
             guest = message.guest;
 
             if (guest)
@@ -171,7 +182,7 @@ class Controller
                     switch (i)
                     {
                         case 0:
-                            cell.innerHTML = item.user + (item.user == user ? ' <span class="value shade">YOU</span>' : '');
+                            cell.innerHTML = item.user + (item.user == user ? ' <span class="flag">YOU</span>' : '') + (item.secret ? ' <span class="flag">2FA</span>' : '');
                             cell.classList.add('edit');
                             cell.addEventListener('click', function() { this.showUserEdit(item.user, function() { this.showUserList(); }.bind(this)); }.bind(this));
                             break;
@@ -184,6 +195,29 @@ class Controller
                     }
                 }
             });
+
+            return;
+        }
+
+        if (topic == 'secret')
+        {
+            switch (message.status)
+            {
+                case 'enabled':
+                case 'disabled':
+
+                    if (message.user)
+                        this.users.find(item => item.user == message.user).secret = message.status == 'enabled';
+                    else
+                        secret = message.status == 'enabled';
+
+                    modal.querySelector('button.cancel')?.click();
+                    break;
+
+                case 'error':
+                    modal.querySelector('input[name="code"]')?.classList.add('error');
+                    break;
+            }
 
             return;
         }
@@ -995,14 +1029,23 @@ class Controller
     {
         loadHTML('html/account/userEdit.html', this, modal.querySelector('.data'), function()
         {
+            let check = name == user ? secret : this.users.find(item => item.user == name).secret;
+
             modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
+            modal.querySelector('.notice span').textContent = 'Two-factor authentication is ' + (check ? 'enabled' : 'disabled');
+
+            modal.querySelector('.secret').innerHTML = check ? '<i class="mdi-minus-circle"></i> Disable 2FA' : '<i class="mdi-plus-circle"></i> Enable 2FA';
+            modal.querySelector('.secret').addEventListener('click', function() { check ? this.showSecretDisable(name, function() { this.showUserEdit(name, callback); }.bind(this)) : this.showSecretEnable(name, function() { this.showUserEdit(name, callback); }.bind(this)); }.bind(this));
 
             modal.querySelector('.save').addEventListener('click', function()
             {
                 let form = formData(modal.querySelector('form'));
 
-                if (!form)
+                if (!form.password && !form.confirm)
+                {
+                    callback();
                     return;
+                }
 
                 if (form.password != form.confirm)
                 {
@@ -1016,7 +1059,50 @@ class Controller
             }.bind(this));
 
             modal.querySelector('.cancel').addEventListener('click', function() { callback(); });
-            showModal(true, 'input[name="password"]');
+            showModal(true);
+        });
+    }
+
+    showSecretEnable(name, callback)
+    {
+        loadHTML('html/account/secretEnable.html', this, modal.querySelector('.data'), function()
+        {
+            let alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+            let secret = randomString(40);
+            let key = secret.match(/.{5}/g).map(item => [15, 10, 5, 0].map(shift => alphabet[parseInt(item, 16) >> shift & 31]).join('')).join('');
+            let qr = qrcode(0, 'M');
+
+            qr.addData('otpauth://totp/HOMEd:' + encodeURIComponent(name) + '?secret=' + key + '&issuer=HOMEd');
+            qr.make();
+
+            modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
+            modal.querySelector('.image').innerHTML = qr.createSvgTag(3, 6);
+            modal.querySelector('input[name="key"]').value = key;
+
+            modal.querySelector('.enable').addEventListener('click', function()
+            {
+                let form = formData(modal.querySelector('form'));
+
+                if (!form)
+                    return;
+
+                this.socket.setSecret(name, secret, parseInt(form.code.replace(/\s/g, '')));
+
+            }.bind(this));
+
+            modal.querySelector('.cancel').addEventListener('click', function() { callback(); });
+            showModal(true, 'input[name="code"]');
+        });
+    }
+
+    showSecretDisable(name, callback)
+    {
+        loadHTML('html/account/secretDisable.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
+            modal.querySelector('.disable').addEventListener('click', function() { this.socket.removeSecret(name); }.bind(this));
+            modal.querySelector('.cancel').addEventListener('click', function() { callback(); });
+            showModal(true);
         });
     }
 
@@ -2004,6 +2090,8 @@ document.onkeydown = function(event)
 
             event.preventDefault();
             modal.querySelector('button.connect')?.click();
+            modal.querySelector('button.enable')?.click();
+            modal.querySelector('button.disable')?.click();
             modal.querySelector('button.remove')?.click();
             modal.querySelector('button.save')?.click();
             break;
@@ -2375,7 +2463,7 @@ function handleArrowButtons(element, list, index, callback)
 
 function randomString(length)
 {
-    return Math.random().toString(16).substring(2, length + 2);
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)), item => (item & 15).toString(16)).join('');
 }
 
 function paletteColor(index, alpha)

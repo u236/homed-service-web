@@ -1,6 +1,8 @@
 #include <unistd.h>
+#include <QtEndian>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QMessageAuthenticationCode>
 #include "controller.h"
 #include "logger.h"
 
@@ -94,6 +96,24 @@ QString Controller::ticketUser(const QString &ticket)
     }
 
     return user;
+}
+
+bool Controller::checkCode(const QString &secret, quint32 code)
+{
+    qint64 count = QDateTime::currentSecsSinceEpoch() / 30;
+
+    for (qint64 i = count - 1; i <= count + 1; i++)
+    {
+        qint64 value = qToBigEndian(i);
+        QByteArray hash = QMessageAuthenticationCode::hash(QByteArray(reinterpret_cast <char*> (&value), sizeof(value)), QByteArray::fromHex(secret.toUtf8()), QCryptographicHash::Sha1);
+
+        if (code != (qFromBigEndian <quint32> (hash.constData() + (hash.at(19) & 0x0F)) & 0x7FFFFFFF) % 1000000)
+            continue;
+
+        return true;
+    }
+
+    return false;
 }
 
 void Controller::httpResponse(QTcpSocket *socket, quint16 code, const QMap <QString, QString> &headers, const QByteArray &response)
@@ -491,7 +511,10 @@ void Controller::clientConnected(void)
         QString user = m_database->sessions().value(client->parent()->property("token").toString()).user;
 
         if (!user.isEmpty())
+        {
             json.insert("user", user);
+            json.insert("secret", !m_database->users().value(user).secret.isEmpty());
+        }
 
         client->sendTextMessage(QJsonDocument({{"topic", "setup"}, {"message", json}}).toJson(QJsonDocument::Compact));
         return;
@@ -520,12 +543,12 @@ void Controller::textMessageReceived(const QString &message)
     token = it.key()->parent()->property("token").toString();
     guest = it.key()->parent()->property("guest").toBool();
 
-    if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword")
+    if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword" || action == "setSecret" || action == "removeSecret")
     {
-        QString user = guest ? m_database->sessions().value(token).user : json.value("user").toString(), password = json.value("password").toString();
+        QString user = guest ? m_database->sessions().value(token).user : json.value("user").toString(), password = json.value("password").toString(), secret = json.value("secret").toString();
         QJsonArray array;
 
-        if (!m_database->sessions().contains(token) || (guest && action != "setPassword"))
+        if (!m_database->sessions().contains(token) || (guest && action != "setPassword" && action != "setSecret" && action != "removeSecret"))
         {
             errorResponse(it.key());
             return;
@@ -565,11 +588,42 @@ void Controller::textMessageReceived(const QString &message)
             m_database->store(true, false);
         }
 
+        if (action == "setSecret" && !secret.isEmpty() && m_database->users().contains(user))
+        {
+            bool check = checkCode(secret, json.value("code").toInt());
+            QJsonObject message = {{"status", check ? "enabled" : "error"}};
+
+            if (check)
+            {
+                closeSessions(user, token);
+                m_database->users().find(user).value().secret = secret;
+                m_database->store(true, false);
+            }
+
+            if (user != m_database->sessions().value(token).user)
+                message.insert("user", user);
+
+            it.key()->sendTextMessage(QJsonDocument({{"topic", "secret"}, {"message", message}}).toJson(QJsonDocument::Compact));
+        }
+
+        if (action == "removeSecret" && m_database->users().contains(user))
+        {
+            QJsonObject message = {{"status", "disabled"}};
+
+            m_database->users().find(user).value().secret.clear();
+            m_database->store(true, false);
+
+            if (user != m_database->sessions().value(token).user)
+                message.insert("user", user);
+
+            it.key()->sendTextMessage(QJsonDocument({{"topic", "secret"}, {"message", message}}).toJson(QJsonDocument::Compact));
+        }
+
         if (guest || m_database->users().isEmpty())
             return;
 
         for (auto it = m_database->users().begin(); it != m_database->users().end(); it++)
-            array.append(QJsonObject {{"user", it.key()}, {"totp", !it.value().secret.isEmpty()}});
+            array.append(QJsonObject {{"user", it.key()}, {"secret", !it.value().secret.isEmpty()}});
 
         it.key()->sendTextMessage(QJsonDocument({{"topic", "users"}, {"message", array}}).toJson(QJsonDocument::Compact));
         return;
