@@ -60,14 +60,14 @@ class Socket
         this.ws.send(JSON.stringify({action: 'setPassword', user: user, password: password}));
     }
 
-    setSecret(user, secret, code)
+    enableSecret(user, secret, code)
     {
-        this.ws.send(JSON.stringify({action: 'setSecret', user: user, secret: secret, code: code}));
+        this.ws.send(JSON.stringify({action: 'enableSecret', user: user, secret: secret, code: code}));
     }
 
-    removeSecret(user)
+    disableSecret(user)
     {
-        this.ws.send(JSON.stringify({action: 'removeSecret', user: user}));
+        this.ws.send(JSON.stringify({action: 'disableSecret', user: user}));
     }
 
     getSessions()
@@ -199,22 +199,32 @@ class Controller
             return;
         }
 
-        if (topic == 'secret')
+        if (topic == 'event')
         {
-            switch (message.status)
+            switch (message.event)
             {
-                case 'enabled':
-                case 'disabled':
+                case 'nameDuplicate':
+                    modal.querySelector('input[name="user"]')?.classList.add('error');
+                    break;
+
+                case 'passwordSet':
+                case 'userAdded':
+                case 'userRemoved':
+                    modal.querySelector('button.cancel')?.click();
+                    break;
+
+                case 'secretDisabled':
+                case 'secretEnabled':
 
                     if (message.user)
-                        this.users.find(item => item.user == message.user).secret = message.status == 'enabled';
+                        this.users.find(item => item.user == message.user).secret = message.event == 'secretEnabled';
                     else
-                        secret = message.status == 'enabled';
+                        secret = message.event == 'secretEnabled';
 
                     modal.querySelector('button.cancel')?.click();
                     break;
 
-                case 'error':
+                case 'secretError':
                     modal.querySelector('input[name="code"]')?.classList.add('error');
                     break;
             }
@@ -1009,14 +1019,7 @@ class Controller
                 if (!form)
                     return;
 
-                if (this.users?.some(item => item.user == form.user))
-                {
-                    modal.querySelector('input[name="user"]').classList.add('error');
-                    return;
-                }
-
                 this.socket.addUser(form.user, form.password);
-                this.showUserList();
 
             }.bind(this));
 
@@ -1054,7 +1057,6 @@ class Controller
                 }
 
                 this.socket.setPassword(name, form.password);
-                callback();
 
             }.bind(this));
 
@@ -1086,7 +1088,7 @@ class Controller
                 if (!form)
                     return;
 
-                this.socket.setSecret(name, secret, parseInt(form.code.replace(/\s/g, '')));
+                this.socket.enableSecret(name, secret, parseInt(form.code.replace(/\s/g, '')));
 
             }.bind(this));
 
@@ -1100,7 +1102,7 @@ class Controller
         loadHTML('html/account/secretDisable.html', this, modal.querySelector('.data'), function()
         {
             modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
-            modal.querySelector('.disable').addEventListener('click', function() { this.socket.removeSecret(name); }.bind(this));
+            modal.querySelector('.disable').addEventListener('click', function() { this.socket.disableSecret(name); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { callback(); });
             showModal(true);
         });
@@ -1115,7 +1117,7 @@ class Controller
             if (name != user)
                 modal.querySelector('.notice').remove();
 
-            modal.querySelector('.remove').addEventListener('click', function() { this.socket.removeUser(name); this.showUserList(); }.bind(this));
+            modal.querySelector('.remove').addEventListener('click', function() { this.socket.removeUser(name); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { this.showUserList(); }.bind(this));
             showModal(true);
         });

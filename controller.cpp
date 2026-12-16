@@ -185,6 +185,16 @@ void Controller::errorResponse(QWebSocket *client, const QString &message)
     client->sendTextMessage(QJsonDocument({{"topic", "error"}, {"message", message.isEmpty() ? "access denied" : message}}).toJson(QJsonDocument::Compact));
 }
 
+void Controller::eventResponse(QWebSocket *client, const QString &event, const QString &user)
+{
+    QJsonObject message = {{"event", event}};
+
+    if (user != m_database->sessions().value(client->parent()->property("token").toString()).user)
+        message.insert("user", user);
+
+    client->sendTextMessage(QJsonDocument({{"topic", "event"}, {"message", message}}).toJson(QJsonDocument::Compact));
+}
+
 void Controller::removeClient(QWebSocket *client)
 {
     client->sendTextMessage(QJsonDocument(QJsonObject {{"topic", "logout"}}).toJson(QJsonDocument::Compact));
@@ -543,21 +553,28 @@ void Controller::textMessageReceived(const QString &message)
     token = it.key()->parent()->property("token").toString();
     guest = it.key()->parent()->property("guest").toBool();
 
-    if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword" || action == "setSecret" || action == "removeSecret")
+    if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword" || action == "enableSecret" || action == "disableSecret")
     {
         QString user = guest ? m_database->sessions().value(token).user : json.value("user").toString(), password = json.value("password").toString(), secret = json.value("secret").toString();
         QJsonArray array;
 
-        if (!m_database->sessions().contains(token) || (guest && action != "setPassword" && action != "setSecret" && action != "removeSecret"))
+        if (!m_database->sessions().contains(token) || (guest && action != "setPassword" && action != "enableSecret" && action != "disableSecret"))
         {
             errorResponse(it.key());
             return;
         }
 
-        if (action == "addUser" && !user.isEmpty() && !password.isEmpty() && !m_database->users().contains(user))
+        if (action == "addUser" && !user.isEmpty() && !password.isEmpty())
         {
-            m_database->users().insert(user, {password, QString(), false});
-            m_database->store(true, false);
+            bool check = !m_database->users().contains(user);
+
+            if (check)
+            {
+                m_database->users().insert(user, {password, QString(), false});
+                m_database->store(true, false);
+            }
+
+            eventResponse(it.key(), check ? "userAdded" : "nameDuplicate", user);
         }
 
         if (action == "removeUser" && m_database->users().contains(user))
@@ -576,6 +593,7 @@ void Controller::textMessageReceived(const QString &message)
             {
                 closeSessions(user);
                 m_database->users().remove(user);
+                eventResponse(it.key(), "userRemoved", user);
             }
 
             m_database->store(true, false);
@@ -586,12 +604,12 @@ void Controller::textMessageReceived(const QString &message)
             closeSessions(user, token);
             m_database->users().find(user).value().password = password;
             m_database->store(true, false);
+            eventResponse(it.key(), "passwordSet", user);
         }
 
-        if (action == "setSecret" && !secret.isEmpty() && m_database->users().contains(user))
+        if (action == "enableSecret" && !secret.isEmpty() && m_database->users().contains(user))
         {
             bool check = checkCode(secret, json.value("code").toInt());
-            QJsonObject message = {{"status", check ? "enabled" : "error"}};
 
             if (check)
             {
@@ -600,23 +618,14 @@ void Controller::textMessageReceived(const QString &message)
                 m_database->store(true, false);
             }
 
-            if (user != m_database->sessions().value(token).user)
-                message.insert("user", user);
-
-            it.key()->sendTextMessage(QJsonDocument({{"topic", "secret"}, {"message", message}}).toJson(QJsonDocument::Compact));
+            eventResponse(it.key(), check ? "secretEnabled" : "secretError", user);
         }
 
-        if (action == "removeSecret" && m_database->users().contains(user))
+        if (action == "disableSecret" && m_database->users().contains(user))
         {
-            QJsonObject message = {{"status", "disabled"}};
-
             m_database->users().find(user).value().secret.clear();
             m_database->store(true, false);
-
-            if (user != m_database->sessions().value(token).user)
-                message.insert("user", user);
-
-            it.key()->sendTextMessage(QJsonDocument({{"topic", "secret"}, {"message", message}}).toJson(QJsonDocument::Compact));
+            eventResponse(it.key(), "secretDisabled", user);
         }
 
         if (guest || m_database->users().isEmpty())
