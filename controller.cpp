@@ -358,7 +358,7 @@ void Controller::readyRead(void)
         if (item.count() < 2)
             continue;
 
-        items.insert(item.value(0), QUrl::fromPercentEncoding(item.value(1).toUtf8()));
+        items.insert(item.value(0), QUrl::fromPercentEncoding(item.value(1).replace('+', ' ').toUtf8()));
         logDebug(m_debug) << "Data received:" << itemList.at(i);
     }
 

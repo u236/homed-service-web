@@ -149,6 +149,45 @@ class Controller
             return;
         }
 
+        if (topic == 'users')
+        {
+            let table = modal.querySelector('table.users');
+
+            this.users = message;
+
+            if (!table)
+                return;
+
+            table.innerHTML = null;
+
+            message.forEach(item =>
+            {
+                let row = table.insertRow(item.user == user ? 0 : -1);
+
+                for (let i = 0; i < 2; i++)
+                {
+                    let cell = row.insertCell();
+
+                    switch (i)
+                    {
+                        case 0:
+                            cell.innerHTML = item.user + (item.user == user ? ' <span class="value shade">YOU</span>' : '');
+                            cell.classList.add('edit');
+                            cell.addEventListener('click', function() { this.showUserEdit(item.user, function() { this.showUserList(); }.bind(this)); }.bind(this));
+                            break;
+
+                        case 1:
+                            cell.innerHTML = '<i class="mdi-trash-can-outline"></i>';
+                            cell.classList.add('remove');
+                            cell.addEventListener('click', function() { this.showUserRemove(item.user); }.bind(this));
+                            break;
+                    }
+                }
+            });
+
+            return;
+        }
+
         if (topic == 'sessions')
         {
             let table = modal.querySelector('table.sessions');
@@ -911,6 +950,88 @@ class Controller
 
             modal.querySelector('.close').addEventListener('click', function() { dropdown = undefined; showModal(false); });
             showModal(true, 'input');
+        });
+    }
+
+    showUserList()
+    {
+        loadHTML('html/account/userList.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.add').addEventListener('click', function() { this.showUserAdd(); }.bind(this));
+            modal.querySelector('.close').addEventListener('click', function() { showModal(false); });
+            this.socket.getUsers();
+            showModal(true);
+        });
+    }
+
+    showUserAdd()
+    {
+        loadHTML('html/account/userAdd.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.save').addEventListener('click', function()
+            {
+                let form = formData(modal.querySelector('form'));
+
+                if (!form)
+                    return;
+
+                if (this.users?.some(item => item.user == form.user))
+                {
+                    modal.querySelector('input[name="user"]').classList.add('error');
+                    return;
+                }
+
+                this.socket.addUser(form.user, form.password);
+                this.showUserList();
+
+            }.bind(this));
+
+            modal.querySelector('.cancel').addEventListener('click', function() { this.showUserList(); }.bind(this));
+            showModal(true, 'input[name="user"]');
+        });
+    }
+
+    showUserEdit(name, callback)
+    {
+        loadHTML('html/account/userEdit.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
+
+            modal.querySelector('.save').addEventListener('click', function()
+            {
+                let form = formData(modal.querySelector('form'));
+
+                if (!form)
+                    return;
+
+                if (form.password != form.confirm)
+                {
+                    modal.querySelector('input[name="confirm"]').classList.add('error');
+                    return;
+                }
+
+                this.socket.setPassword(name, form.password);
+                callback();
+
+            }.bind(this));
+
+            modal.querySelector('.cancel').addEventListener('click', function() { callback(); });
+            showModal(true, 'input[name="password"]');
+        });
+    }
+
+    showUserRemove(name)
+    {
+        loadHTML('html/account/userRemove.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.name').innerHTML = 'Account <i class="mdi-arrow-right"></i> ' + name;
+
+            if (name != user)
+                modal.querySelector('.notice').remove();
+
+            modal.querySelector('.remove').addEventListener('click', function() { this.socket.removeUser(name); this.showUserList(); }.bind(this));
+            modal.querySelector('.cancel').addEventListener('click', function() { this.showUserList(); }.bind(this));
+            showModal(true);
         });
     }
 
@@ -1766,7 +1887,7 @@ window.onload = function()
     document.querySelector('#toggleTheme').addEventListener('click', function() { theme = theme != 'light' ? 'light' : 'dark'; setTheme(); localStorage.setItem('homedTheme', theme); });
     document.querySelector('#toggleWide').addEventListener('click', function() { wide = wide != 'off' ? 'off' : 'on'; setWide(); localStorage.setItem('homedWide', wide); });
 
-    document.querySelector('#account')?.addEventListener('click', function() { controller.showAccount(); });
+    document.querySelector('#account')?.addEventListener('click', function() { guest ? controller.showUserEdit(user, function() { showModal(false); }) : controller.showUserList(); });
     document.querySelector('#logout')?.addEventListener('click', function() { controller.showLogout(); });
 
     setIcons();
@@ -2275,6 +2396,7 @@ function formData(form)
         {
             case 'checkbox': data[input.name] = input.checked; break;
             case 'number':   data[input.name] = parseFloat(input.value); break;
+            case 'password': data[input.name] = input.value; break;
             default:         data[input.name] = input.value.trim(); break;
         }
 

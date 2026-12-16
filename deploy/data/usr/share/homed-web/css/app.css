@@ -1810,6 +1810,10 @@ th:last-child, td:last-child {
     vertical-align: bottom;
 }
 
+#modal .users td span.value {
+    top: -1px;
+}
+
 #modal .dropdown .list {
     overflow-x: auto;
     min-width: min(400px, calc(100vw - 50px));
