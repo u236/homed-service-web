@@ -427,7 +427,7 @@ void Controller::readyRead(void)
                 QString username = items.value("username"), password = items.value("password");
                 auto it = m_database->users().find(username);
 
-                if (it != m_database->users().end() && it.value().password == password)
+                if (it != m_database->users().end() && it.value().password == password && (it.value().secret.isEmpty() || checkCode(it.value().secret, QString(items.value("code")).remove(0x20).toInt())))
                 {
                     logInfo << "User" << username << "successfully logged in, address:" << address;
 
