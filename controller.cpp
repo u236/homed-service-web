@@ -147,10 +147,10 @@ void Controller::fileResponse(QTcpSocket *socket, const QString &fileName)
 
     data = file.readAll();
 
-    if (fileName == "/index.html" || fileName == "/login.html")
+    if (fileName == "/html/common/index.html" || fileName == "/html/account/login.html")
     {
         headers.insert("Cache-Control", "no-cache, no-store");
-        data = (fileName == "/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"account\"><i class=\"mdi-account\"></i> ACCOUNT</span><span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
+        data = (fileName == "/html/common/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"account\"><i class=\"mdi-account\"></i> ACCOUNT</span><span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
     }
 
     headers.insert("Content-Type", type);
@@ -421,7 +421,7 @@ void Controller::readyRead(void)
                 logWarning << "User" << (username.isEmpty() ? "(empty)" : username) << "login failed, address:" << address;
             }
 
-            fileResponse(socket, "/login.html");
+            fileResponse(socket, "/html/account/login.html");
             return;
         }
 
@@ -473,7 +473,7 @@ void Controller::readyRead(void)
         return;
     }
 
-    fileResponse(socket, url != "/" ? url : "/index.html");
+    fileResponse(socket, url != "/" ? url : "/html/common/index.html");
 }
 
 void Controller::clientConnected(void)

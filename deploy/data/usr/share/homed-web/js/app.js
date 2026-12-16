@@ -1,4 +1,4 @@
-let modal, controller, drag, dropdown, guest = true, icons = localStorage.getItem('homedIcons') ?? 'on', theme = localStorage.getItem('homedTheme') ?? 'dark', wide = localStorage.getItem('homedWide') ?? 'off', empty = '<span class="shade">&bull;</span>', cache = new Object(), plugins = new Array();
+let modal, controller, drag, dropdown, user, guest = true, icons = localStorage.getItem('homedIcons') ?? 'on', theme = localStorage.getItem('homedTheme') ?? 'dark', wide = localStorage.getItem('homedWide') ?? 'off', empty = '<span class="shade">&bull;</span>', cache = new Object(), plugins = new Array();
 
 class Socket
 {
@@ -38,6 +38,26 @@ class Socket
         }.bind(this);
 
         fetch('manifest.json?' + Date.now()); // workaround for safari 26 bug: new WebSocket() to an IP host stalls until another HTTP request kicks the network thread
+    }
+
+    getUsers()
+    {
+        this.ws.send(JSON.stringify({action: 'getUsers'}));
+    }
+
+    addUser(user, password)
+    {
+        this.ws.send(JSON.stringify({action: 'addUser', user: user, password: password}));
+    }
+
+    removeUser(user)
+    {
+        this.ws.send(JSON.stringify({action: 'removeUser', user: user}));
+    }
+
+    setPassword(user, password)
+    {
+        this.ws.send(JSON.stringify({action: 'setPassword', user: user, password: password}));
     }
 
     getSessions()
@@ -116,6 +136,7 @@ class Controller
 
         if (topic == 'setup')
         {
+            user = message.user;
             guest = message.guest;
 
             if (guest)
@@ -839,7 +860,7 @@ class Controller
         Object.keys(this.services).forEach(service => { if (service.startsWith('automation')) this.services[service].status.automations?.forEach(automation => { list[this.searchTitle('Automation', automation.name)] = service + '?uuid=' + automation.uuid; }); });
         this.serviceList?.forEach(service => { let name = service.replace('zigbee', 'ZigBee'); list[this.searchTitle('Service', name.charAt(0).toUpperCase() + name.slice(1))] = service; });
 
-        loadHTML('search.html', this, modal.querySelector('.data'), function()
+        loadHTML('html/common/search.html', this, modal.querySelector('.data'), function()
         {
             let element = modal.querySelector('.search');
             let input = modal.querySelector('input');
@@ -890,6 +911,28 @@ class Controller
 
             modal.querySelector('.close').addEventListener('click', function() { dropdown = undefined; showModal(false); });
             showModal(true, 'input');
+        });
+    }
+
+    showLogout()
+    {
+        loadHTML('html/account/logout.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.current').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=current'}).then(function() { location.reload(); }); });
+
+            if (!guest)
+            {
+                modal.querySelector('.all').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=all'}).then(function() { location.reload(); }); });
+                this.socket.getSessions();
+            }
+            else
+            {
+                modal.querySelector('.table').remove();
+                modal.querySelector('.all').remove();
+            }
+
+            modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
+            showModal(true);
         });
     }
 }
@@ -1699,7 +1742,6 @@ class Mark
 window.onload = function()
 {
     let date = new Date();
-    let logout = document.querySelector('#logout');
 
     modal = document.querySelector('#modal');
     controller = new Controller();
@@ -1711,7 +1753,7 @@ window.onload = function()
 
     document.querySelector('#hotkeys').addEventListener('click', function()
     {
-        loadHTML('hotkeys.html', this, modal.querySelector('.data'), function()
+        loadHTML('html/common/hotkeys.html', this, modal.querySelector('.data'), function()
         {
             let meta = navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl';
             modal.querySelectorAll('.meta').forEach(item => { item.innerHTML = meta; });
@@ -1724,37 +1766,15 @@ window.onload = function()
     document.querySelector('#toggleTheme').addEventListener('click', function() { theme = theme != 'light' ? 'light' : 'dark'; setTheme(); localStorage.setItem('homedTheme', theme); });
     document.querySelector('#toggleWide').addEventListener('click', function() { wide = wide != 'off' ? 'off' : 'on'; setWide(); localStorage.setItem('homedWide', wide); });
 
+    document.querySelector('#account')?.addEventListener('click', function() { controller.showAccount(); });
+    document.querySelector('#logout')?.addEventListener('click', function() { controller.showLogout(); });
+
     setIcons();
     setTheme();
     setWide();
 
     if (date > new Date(date.getFullYear() + '-12-23') || date < new Date(date.getFullYear() + '-01-15'))
         document.querySelector('.header img').src = 'img/xmas.svg';
-
-    if (!logout)
-        return;
-
-    logout.addEventListener('click', function()
-    {
-        loadHTML('logout.html', this, modal.querySelector('.data'), function()
-        {
-            modal.querySelector('.current').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=current'}).then(function() { location.reload(); }); }.bind(this));
-
-            if (!guest)
-            {
-                modal.querySelector('.all').addEventListener('click', function() { fetch('logout', {method: 'POST', body: 'session=all'}).then(function() { location.reload(); }); }.bind(this));
-                controller.socket.getSessions();
-            }
-            else
-            {
-                modal.querySelector('.table').remove();
-                modal.querySelector('.all').remove();
-            }
-
-            modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
-            showModal(true);
-        });
-    });
 };
 
 window.onresize = function()

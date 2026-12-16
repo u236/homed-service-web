@@ -460,7 +460,7 @@ function addExpose(table, device, endpointId, expose, names = true)
         {
             labelCell.querySelector('.name').addEventListener('click', function()
             {
-                loadHTML('customize.html', this, modal.querySelector('.data'), function()
+                loadHTML('html/common/customize.html', this, modal.querySelector('.data'), function()
                 {
                     let title = exposeTitle(device, endpoint, property, false);
                     let item = itemProperty(endpoint, property);
