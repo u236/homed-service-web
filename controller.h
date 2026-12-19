@@ -1,10 +1,11 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
-#define SERVICE_VERSION             "2.26.0"
+#define SERVICE_VERSION             "3.0.0"
 #define COOKIE_MAX_AGE              31536000
 #define SESSION_MAX_AGE             2592000
 #define TICKET_MAX_AGE              30
+#define LOGIN_RETRY_DELAY           5
 #define UPDATE_SESSION_INTERVAL     86400
 #define REQUEST_TIMEOUT             5000
 
@@ -59,6 +60,7 @@ private:
     QMap <QWebSocket*, QList <QString>> m_clients;
 
     QMap <QString, Ticket> m_tickets;
+    QMap <QString, qint64> m_retries;
 
     QString includeList(const QString &path, const QString &filter, const QString &tag);
     QString ticketUser(const QString &ticket);

@@ -100,12 +100,13 @@ QString Controller::ticketUser(const QString &ticket)
 
 bool Controller::checkCode(const QString &secret, quint32 code)
 {
+    QByteArray key = QByteArray::fromHex(secret.toUtf8());
     qint64 count = QDateTime::currentSecsSinceEpoch() / 30;
 
     for (qint64 i = count - 1; i <= count + 1; i++)
     {
         qint64 value = qToBigEndian(i);
-        QByteArray hash = QMessageAuthenticationCode::hash(QByteArray(reinterpret_cast <char*> (&value), sizeof(value)), QByteArray::fromHex(secret.toUtf8()), QCryptographicHash::Sha1);
+        QByteArray hash = QMessageAuthenticationCode::hash(QByteArray(reinterpret_cast <char*> (&value), sizeof(value)), key, QCryptographicHash::Sha1);
 
         if (code != (qFromBigEndian <quint32> (hash.constData() + (hash.at(19) & 0x0F)) & 0x7FFFFFFF) % 1000000)
             continue;
@@ -167,7 +168,7 @@ void Controller::fileResponse(QTcpSocket *socket, const QString &fileName)
 
     data = file.readAll();
 
-    if (fileName == "/html/common/index.html" || fileName == "/html/account/login.html")
+    if (fileName == "/html/common/index.html" || fileName == "/html/account/login.html" || fileName == "/html/account/retry.html")
     {
         headers.insert("Cache-Control", "no-cache, no-store");
         data = (fileName == "/html/common/index.html" ? QString(data).arg(m_title, includeList("/plugin/css", "css", "<link rel=\"stylesheet\" href=\"%1\">"), includeList("/plugin/js", "js", "<script src=\"%1\"></script>"), SERVICE_VERSION, m_database->users().isEmpty() ? QString() : "<span id=\"account\"><i class=\"mdi-account\"></i> ACCOUNT</span><span id=\"logout\"><i class=\"mdi-logout\"></i> LOGOUT</span>").remove(QRegExp("\n[ ]+(?=\n)")) : QString(data).arg(m_title)).toUtf8();
@@ -422,6 +423,12 @@ void Controller::readyRead(void)
 
         if (!m_database->users().contains(user) && (upgrade || (url != "/manifest.json" && !url.startsWith("/css/") && !url.startsWith("/font/") && !url.startsWith("/img/"))))
         {
+            if (m_retries.value(address) > now)
+            {
+                fileResponse(socket, "/html/account/retry.html");
+                return;
+            }
+
             if (method == "POST")
             {
                 QString username = items.value("username"), password = items.value("password");
@@ -449,6 +456,9 @@ void Controller::readyRead(void)
                 }
 
                 logWarning << "User" << (username.isEmpty() ? "(empty)" : username) << "login failed, address:" << address;
+                m_retries.insert(address, now + LOGIN_RETRY_DELAY);
+                fileResponse(socket, "/html/account/retry.html");
+                return;
             }
 
             fileResponse(socket, "/html/account/login.html");
@@ -729,17 +739,6 @@ void Controller::pingClients(void)
         it.key()->ping();
     }
 
-    for (auto it = m_tickets.begin(); it != m_tickets.end(); NULL)
-    {
-        if (now > it.value().expire)
-        {
-            it = m_tickets.erase(it);
-            continue;
-        }
-
-        it++;
-    }
-
     for (auto it = m_database->sessions().begin(); it != m_database->sessions().end(); NULL)
     {
         if (it.value().timestamp + SESSION_MAX_AGE < now)
@@ -753,6 +752,28 @@ void Controller::pingClients(void)
         {
             it.value().timestamp = now;
             m_database->store(true, false);
+        }
+
+        it++;
+    }
+
+    for (auto it = m_tickets.begin(); it != m_tickets.end(); NULL)
+    {
+        if (now > it.value().expire)
+        {
+            it = m_tickets.erase(it);
+            continue;
+        }
+
+        it++;
+    }
+
+    for (auto it = m_retries.begin(); it != m_retries.end(); NULL)
+    {
+        if (now > it.value())
+        {
+            it = m_retries.erase(it);
+            continue;
         }
 
         it++;
