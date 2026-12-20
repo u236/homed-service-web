@@ -65,6 +65,7 @@ private:
     QString includeList(const QString &path, const QString &filter, const QString &tag);
     QString ticketUser(const QString &ticket);
 
+    QVariant clientProperty(QWebSocket *client, const char *name);
     bool checkCode(const QString &secret, quint32 code);
 
     void httpResponse(QTcpSocket *socket, quint16 code, const QMap <QString, QString> &headers = QMap <QString, QString> (), const QByteArray &response = QByteArray());

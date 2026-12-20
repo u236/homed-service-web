@@ -98,6 +98,21 @@ QString Controller::ticketUser(const QString &ticket)
     return user;
 }
 
+QVariant Controller::clientProperty(QWebSocket *client, const char *name)
+{
+    for (int i = 0; i < m_sockets.count() && !client->parent(); i++) // unpatched qt doesn't set websocket parent
+    {
+        QTcpSocket *socket = m_sockets.at(i);
+
+        if (client->peerAddress() != socket->peerAddress() || client->peerPort() != socket->peerPort())
+            continue;
+
+        client->setParent(socket);
+    }
+
+    return client->parent() ? client->parent()->property(name) : QVariant();
+}
+
 bool Controller::checkCode(const QString &secret, quint32 code)
 {
     QByteArray key = QByteArray::fromHex(secret.toUtf8());
@@ -190,7 +205,7 @@ void Controller::eventResponse(QWebSocket *client, const QString &event, const Q
 {
     QJsonObject message = {{"event", event}};
 
-    if (user != m_database->sessions().value(client->parent()->property("token").toString()).user)
+    if (user != m_database->sessions().value(clientProperty(client, "token").toString()).user)
         message.insert("user", user);
 
     client->sendTextMessage(QJsonDocument({{"topic", "event"}, {"message", message}}).toJson(QJsonDocument::Compact));
@@ -220,7 +235,7 @@ void Controller::closeSessions(const QString &user, const QString &token)
 
     for (auto it = m_clients.begin(); it != m_clients.end(); it++)
     {
-        if (!list.contains(it.key()->parent()->property("token").toString()))
+        if (!list.contains(clientProperty(it.key(), "token").toString()))
             continue;
 
         removeClient(it.key());
@@ -485,7 +500,7 @@ void Controller::readyRead(void)
         {
             for (auto it = m_clients.begin(); it != m_clients.end(); it++)
             {
-                if (it.key()->parent()->property("token").toString() != token)
+                if (clientProperty(it.key(), "token").toString() != token)
                     continue;
 
                 removeClient(it.key());
@@ -509,7 +524,6 @@ void Controller::readyRead(void)
         socket->setProperty("token", token);
         socket->setProperty("guest", guest);
         m_webSocket->handleConnection(socket);
-        m_sockets.removeAll(socket);
         return;
     }
 
@@ -527,8 +541,8 @@ void Controller::clientConnected(void)
 
     if (mqttStatus())
     {
-        QJsonObject json = {{"guest", client->parent()->property("guest").toBool()}};
-        QString user = m_database->sessions().value(client->parent()->property("token").toString()).user;
+        QJsonObject json = {{"guest", clientProperty(client, "guest").toBool()}};
+        QString user = m_database->sessions().value(clientProperty(client, "token").toString()).user;
 
         if (!user.isEmpty())
         {
@@ -560,8 +574,8 @@ void Controller::textMessageReceived(const QString &message)
     if (it == m_clients.end())
         return;
 
-    token = it.key()->parent()->property("token").toString();
-    guest = it.key()->parent()->property("guest").toBool();
+    token = clientProperty(it.key(), "token").toString();
+    guest = clientProperty(it.key(), "guest").toBool();
 
     if (action == "getUsers" || action == "addUser" || action == "removeUser" || action == "setPassword" || action == "enableSecret" || action == "disableSecret")
     {
@@ -678,7 +692,7 @@ void Controller::textMessageReceived(const QString &message)
         {
             for (auto it = m_clients.begin(); it != m_clients.end(); it++)
             {
-                if (it.key()->parent()->property("token").toString() != remove)
+                if (clientProperty(it.key(), "token").toString() != remove)
                     continue;
 
                 removeClient(it.key());
@@ -735,7 +749,7 @@ void Controller::pingClients(void)
 
     for (auto it = m_clients.begin(); it != m_clients.end(); it++)
     {
-        list.append(it.key()->parent()->property("token").toString());
+        list.append(clientProperty(it.key(), "token").toString());
         it.key()->ping();
     }
 
