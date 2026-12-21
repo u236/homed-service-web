@@ -295,6 +295,7 @@ class Controller
                 switch (list[1])
                 {
                     case 'automation': this.services[service] = new Automation(this, list[2]); break;
+                    case 'ble':        this.services[service] = new BLE(this, list[2]); break;
                     case 'custom':     this.services[service] = new Custom(this, list[2]); break;
                     case 'matter':     this.services[service] = new Matter(this, list[2]); break;
                     case 'modbus':     this.services[service] = new Modbus(this, list[2]); break;
@@ -376,8 +377,8 @@ class Controller
 
         if (redraw)
         {
-            let names = ['dashboard', 'display', 'recorder', 'camera', 'automation', 'zigbee', 'matter', 'modbus', 'custom'];
-            let short = ['dash', 'disp', 'rec', 'cam', 'auto', 'zbee', 'mttr', 'mbus', 'cust'];
+            let names = ['dashboard', 'display', 'recorder', 'camera', 'automation', 'zigbee', 'matter', 'ble', 'modbus', 'custom'];
+            let short = ['dash', 'disp', 'rec', 'cam', 'auto', 'zbee', 'mttr', 'ble', 'mbus', 'cust'];
             let services = Object.keys(this.services).filter(service => !guest || ['dashboard', 'recorder'].includes(service));
 
             plugins.forEach(item => { if (names.includes(item.serviceName)) return; names.push(item.serviceName); short.push(item.shortName); });

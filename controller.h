@@ -1,7 +1,7 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
-#define SERVICE_VERSION             "3.0.0"
+#define SERVICE_VERSION             "3.0.1"
 #define COOKIE_MAX_AGE              31536000
 #define SESSION_MAX_AGE             2592000
 #define TICKET_MAX_AGE              30

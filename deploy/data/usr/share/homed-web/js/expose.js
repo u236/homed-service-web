@@ -52,6 +52,7 @@ const defaultIcons =
     power:            'flash',
     powerFactor:      'angle-acute',
     pressure:         'gauge',
+    rssi:             'signal',
     smoke:            'smoke-detector',
     tamper:           'shield-alert',
     targetDistance:   'arrow-left-right',
@@ -60,7 +61,8 @@ const defaultIcons =
     voc:              'molecule',
     voltage:          'sine-wave',
     volume:           'counter',
-    waterLeak:        'water'
+    waterLeak:        'water',
+    weight:           'scale-bathroom'
 };
 
 const coverIcons =
