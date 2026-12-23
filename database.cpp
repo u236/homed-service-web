@@ -8,14 +8,14 @@ Database::Database(QSettings *config, QObject *parent) : QObject(parent), m_time
     m_file.setFileName(config->value("server/database", "/opt/homed-web/database.json").toString());
     m_passive = config->value("server/passive", false).toBool();
 
-    connect(m_timer, &QTimer::timeout, this, &Database::write);
+    connect(m_timer, &QTimer::timeout, this, &Database::writeDatabase);
     m_timer->setSingleShot(true);
 }
 
 Database::~Database(void)
 {
     m_sync = true;
-    write();
+    writeDatabase();
 }
 
 void Database::init(void)
@@ -55,7 +55,7 @@ void Database::store(bool sync, bool publish)
     if (publish)
         m_publish = true;
 
-    m_timer->start(STORE_DELAY);
+    m_timer->start(STORE_DATABASE_DELAY);
 }
 
 QByteArray Database::randomData(int length)
@@ -68,7 +68,7 @@ QByteArray Database::randomData(int length)
     return data;
 }
 
-void Database::write(void)
+void Database::writeDatabase(void)
 {
     HOMEd *homed = reinterpret_cast <HOMEd*> (parent());
     QJsonObject json = {{"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};

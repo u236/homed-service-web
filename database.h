@@ -1,7 +1,7 @@
 #ifndef DATABASE_H
 #define DATABASE_H
 
-#define STORE_DELAY     20
+#define STORE_DATABASE_DELAY    20
 
 #include <QFile>
 #include <QJsonArray>
@@ -59,7 +59,7 @@ private:
 
 private slots:
 
-    void write(void);
+    void writeDatabase(void);
 
 };
 
