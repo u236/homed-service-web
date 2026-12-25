@@ -842,7 +842,7 @@ class Recorder
                 }
             });
 
-            addTableSearch(table, 'items', 'item', 4);
+            addTableSearch(table, 'items', 'item');
         });
     }
 

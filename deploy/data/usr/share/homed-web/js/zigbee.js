@@ -508,7 +508,7 @@ class ZigBee extends DeviceService
 
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { let once = cell.classList.contains('once'); sortTable(table, this.dataset.index, false, once); if (!once) localStorage.setItem('homedZigbeeSort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedZigbeeSort') ?? 0, false);
-            addTableSearch(table, 'devices', 'device', 8, [0, 1, 7]);
+            addTableSearch(table, 'devices', 'device', [0, 1, 7]);
         });
     }
 

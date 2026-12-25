@@ -184,7 +184,7 @@ class BLE extends DeviceService
 
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { let once = cell.classList.contains('once'); sortTable(table, this.dataset.index, true, once); if (!once) localStorage.setItem('homedBLESort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedBLESort') ?? 0);
-            addTableSearch(table, 'devices', 'device', 6, [0, 1, 5]);
+            addTableSearch(table, 'devices', 'device', [0, 1, 5]);
         });
     }
 

@@ -214,7 +214,7 @@ class Modbus extends DeviceService
 
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { sortTable(table, this.dataset.index); localStorage.setItem('homedModbusSort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedModbusSort') ?? 0);
-            addTableSearch(table, 'devices', 'device', 8, [0, 1]);
+            addTableSearch(table, 'devices', 'device', [0, 1]);
         });
     }
 

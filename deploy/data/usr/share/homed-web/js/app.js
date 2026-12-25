@@ -2254,18 +2254,18 @@ function sortTable(table, index, first = true, once = false)
     table.dataset.index = index;
 }
 
-function showTableTotal(table, single, plural, colspan, count, total = true)
+function showTableTotal(table, single, plural, count, total = true)
 {
-    table.querySelector('tfoot').innerHTML='<tr><th colspan="' + colspan + '">' + count + ' ' + (count == 1 ? single : plural) + ' ' + (total ? 'total' : 'found') + '</th></tr>';
+    table.querySelector('tfoot .total').textContent = count + ' ' + (count == 1 ? single : plural) + ' ' + (total ? 'total' : 'found');
 }
 
-function addTableSearch(table, plural, single, colspan, cells = [0])
+function addTableSearch(table, plural, single, cells = [0])
 {
     let total = table.querySelectorAll('tbody tr').length;
     let search = table.querySelector('#search');
     let input = search.querySelector('input');
 
-    showTableTotal(table, single, plural, colspan, total);
+    showTableTotal(table, single, plural, total);
 
     table.querySelector('th.search').addEventListener('click', function()
     {
@@ -2280,7 +2280,7 @@ function addTableSearch(table, plural, single, colspan, cells = [0])
         search.style.display = 'none';
         input.value = null;
 
-        showTableTotal(table, single, plural, colspan, total);
+        showTableTotal(table, single, plural, total);
     });
 
     input.addEventListener('input', function()
@@ -2294,7 +2294,7 @@ function addTableSearch(table, plural, single, colspan, cells = [0])
             row.style.display = check ? 'table-row' : 'none';
         });
 
-        showTableTotal(table, single, plural, colspan, count, input.value ? false : true);
+        showTableTotal(table, single, plural, count, input.value ? false : true);
     });
 }
 

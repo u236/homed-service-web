@@ -207,7 +207,7 @@ class Matter extends DeviceService
 
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { sortTable(table, this.dataset.index); localStorage.setItem('homedMatterSort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedMatterSort') ?? 0);
-            addTableSearch(table, 'devices', 'device', 5, [0, 1]);
+            addTableSearch(table, 'devices', 'device', [0, 1]);
         });
     }
 
