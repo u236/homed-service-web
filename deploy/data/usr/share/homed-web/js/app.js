@@ -461,6 +461,8 @@ class Controller
 
             item.classList.add('highlight');
         });
+
+        menu.querySelectorAll('.item').forEach(item => item.classList.toggle('highlight', item.textContent == this.service));
     }
 
     switchService(forward)

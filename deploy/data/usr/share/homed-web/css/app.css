@@ -849,6 +849,15 @@ th:last-child, td:last-child {
 
 .header .dropdown .item {
     text-transform: uppercase;
+    color: var(--color-shade);
+}
+
+.header .dropdown .current {
+    color: var(--color-warning);
+}
+
+.header .dropdown .highlight {
+    color: var(--color-highlight);
 }
 
 .footer {
