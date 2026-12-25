@@ -16,6 +16,7 @@ class BLE extends DeviceService
     {
         document.querySelector('#permitJoin i').className = 'mdi-power-standby ' + (this.permitJoin ? 'warning' : 'shade');
         document.querySelector('#serviceVersion').innerHTML = this.version ? 'BLE ' + this.version : '<i>unknown</i>';
+        document.querySelector('.itemList .blacklist')?.style.setProperty('display', this.blacklist ? 'inline' : 'none');
     }
 
     updateLastSeen()
@@ -47,6 +48,7 @@ class BLE extends DeviceService
                 this.permitJoin = message.permitJoin;
                 this.names = message.names;
                 this.version = message.version;
+                this.blacklist = message.blacklist;
 
                 message.devices.forEach(device =>
                 {
@@ -92,6 +94,7 @@ class BLE extends DeviceService
                     if (check)
                         this.controller.showPage(this.controller.page);
 
+                    this.updateBlacklist();
                     this.updatePage();
                 }
 
@@ -185,6 +188,9 @@ class BLE extends DeviceService
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { let once = cell.classList.contains('once'); sortTable(table, this.dataset.index, true, once); if (!once) localStorage.setItem('homedBLESort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedBLESort') ?? 0);
             addTableSearch(table, 'devices', 'device', [0, 1, 5]);
+
+            this.content.querySelector('.blacklist').addEventListener('click', function() { this.showBlacklist(); }.bind(this));
+            this.updatePage();
         });
     }
 

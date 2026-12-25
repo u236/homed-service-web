@@ -1350,6 +1350,42 @@ class DeviceService
         this.content.querySelectorAll('.automations').forEach(item => { item.style.display = table.rows.length ? null : 'none'; });
     }
 
+    updateBlacklist()
+    {
+        let table = modal.querySelector('table.blacklist');
+
+        if (!table)
+            return;
+
+        table.innerHTML = null;
+
+        Object.keys(this.blacklist ?? new Object()).forEach(id =>
+        {
+            let row = table.insertRow();
+
+            for (let i = 0; i < 4; i++)
+            {
+                let cell = row.insertCell();
+
+                switch (i)
+                {
+                    case 0: cell.innerHTML = '<span class="value">' + id + '</span>'; break;
+                    case 1: cell.textContent = this.blacklist[id].name != id ? this.blacklist[id].name : ''; cell.classList.add('shade', 'mobileHidden'); break;
+                    case 2: cell.innerHTML = timeInterval(Date.now() / 1000 - this.blacklist[id].timestamp); cell.classList.add('right'); break;
+
+                    case 3:
+                        cell.innerHTML = '<i class="mdi-trash-can-outline"></i>';
+                        cell.classList.add('remove');
+                        cell.addEventListener('click', function() { cell.innerHTML = '<div class="dataLoader"></div>'; this.serviceCommand({action: 'unblockDevice', device: id}); }.bind(this));
+                        break;
+                }
+            }
+        });
+
+        modal.querySelector('.empty').style.display = this.blacklist ? 'none' : 'block';
+        table.parentNode.style.display = this.blacklist ? 'block' : 'none';
+    }
+
     parseMessage(list, message)
     {
         switch (list[0])
@@ -1558,8 +1594,18 @@ class DeviceService
         loadHTML('html/' + this.service.split('/')[0] + '/deviceRemove.html', this, modal.querySelector('.data'), function()
         {
             modal.querySelector('.name').textContent = device.info.name;
-            modal.querySelector('.remove').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id}, true); }.bind(this));
+            modal.querySelector('.remove').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id, blacklist: modal.querySelector('input[name="blacklist"]')?.checked}, true); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
+            showModal(true);
+        });
+    }
+
+    showBlacklist()
+    {
+        loadHTML('html/common/blacklist.html', this, modal.querySelector('.data'), function()
+        {
+            modal.querySelector('.close').addEventListener('click', function() { showModal(false); });
+            this.updateBlacklist();
             showModal(true);
         });
     }

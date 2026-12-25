@@ -55,6 +55,7 @@ class ZigBee extends DeviceService
     {
         document.querySelector('#permitJoin i').className = 'mdi-power-standby ' + (this.permitJoin ? 'warning' : 'shade');
         document.querySelector('#serviceVersion').innerHTML = this.version ? 'ZigBee ' + this.version : '<i>unknown</i>';
+        document.querySelector('.itemList .blacklist')?.style.setProperty('display', this.blacklist ? 'inline' : 'none');
     }
 
     updateBattery()
@@ -245,6 +246,7 @@ class ZigBee extends DeviceService
                 this.permitJoin = message.permitJoin;
                 this.names = message.names;
                 this.version = message.version;
+                this.blacklist = message.blacklist;
 
                 message.devices.filter(device => !device.removed).forEach(device =>
                 {
@@ -277,9 +279,6 @@ class ZigBee extends DeviceService
                     if (this.controller.service != this.service || this.devices[device.ieeeAddress] != this.device)
                         return;
 
-                    if (!this.device.info.ota?.running)
-                        document.querySelector('.title button.upgrade').innerHTML = ' OTA';
-
                     this.showDeviceInfo(this.device);
 
                     if (!modal.dataset.ota)
@@ -299,6 +298,7 @@ class ZigBee extends DeviceService
                     if (check)
                         this.controller.showPage(this.controller.page);
 
+                    this.updateBlacklist();
                     this.updatePage();
                 }
 
@@ -462,9 +462,9 @@ class ZigBee extends DeviceService
         {
             let table = this.content.querySelector('.deviceList table');
 
-            Object.keys(this.devices).forEach(ieeeAddress =>
+            Object.keys(this.devices).forEach(id =>
             {
-                let device = this.devices[ieeeAddress];
+                let device = this.devices[id];
                 let row = table.querySelector('tbody').insertRow(device.info.logicalType ? -1 : 0);
 
                 row.dataset.device = this.service + '/' + device.id;
@@ -509,6 +509,9 @@ class ZigBee extends DeviceService
             table.querySelectorAll('th.sort').forEach(cell => cell.addEventListener('click', function() { let once = cell.classList.contains('once'); sortTable(table, this.dataset.index, false, once); if (!once) localStorage.setItem('homedZigbeeSort', this.dataset.index); }) );
             sortTable(table, localStorage.getItem('homedZigbeeSort') ?? 0, false);
             addTableSearch(table, 'devices', 'device', [0, 1, 7]);
+
+            this.content.querySelector('.blacklist').addEventListener('click', function() { this.showBlacklist(); }.bind(this));
+            this.updatePage();
         });
     }
 
@@ -643,10 +646,11 @@ class ZigBee extends DeviceService
 
         loadHTML('html/zigbee/deviceRemove.html', this, modal.querySelector('.data'), function()
         {
+            let blacklist = modal.querySelector('input[name="blacklist"]');
             modal.querySelector('.name').textContent = device.info.name;
             modal.querySelector('.battery').style.display = device.info.powerSource != 1 && device.info.powerSource != 4 ? 'block' : 'none';
-            modal.querySelector('.graceful').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id}, true); }.bind(this));
-            modal.querySelector('.force').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id, force: true}, true); }.bind(this));
+            modal.querySelector('.graceful').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id, blacklist: blacklist.checked}, true); }.bind(this));
+            modal.querySelector('.force').addEventListener('click', function() { this.serviceCommand({action: 'removeDevice', device: device.id, blacklist: blacklist.checked, force: true}, true); }.bind(this));
             modal.querySelector('.cancel').addEventListener('click', function() { showModal(false); });
             showModal(true);
         });

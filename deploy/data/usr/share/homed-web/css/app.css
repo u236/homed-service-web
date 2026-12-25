@@ -923,6 +923,14 @@ th:last-child, td:last-child {
     color: var(--color-warning);
 }
 
+.itemList .blacklist {
+    cursor: pointer;
+}
+
+.itemList .blacklist:hover {
+    color: var(--color-highlight);
+}
+
 .cameraList {
     display: grid;
     gap: 10px;
@@ -1691,7 +1699,7 @@ th:last-child, td:last-child {
     color: var(--color-warning);
 }
 
-#modal table.exposes td:first-child {
+#modal table.blacklist td:first-child, #modal table.exposes td:first-child {
     width: 1%;
     padding-right: 20px;
 }
@@ -1810,7 +1818,7 @@ th:last-child, td:last-child {
     vertical-align: bottom;
 }
 
-#modal .users td span.flag {
+#modal .blacklist td span.value, #modal .users td span.flag {
     top: -1px;
 }
 
